@@ -198,15 +198,15 @@ export class Board {
     el.setAttribute('visibility', 'visible');
   }
   _shapes() {
-    // Arrows and right-click square highlights are drawn under the pieces (above the move/selection
-    // highlights), so pieces stay crisp and an arrow runs out from under them. This layer is created
-    // here, before .pcs; the original svg.shapes above the pieces stays empty.
+    // Painted squares go under the pieces (above the move/selection highlights), like chess.com.
+    // Arrows go on top of the pieces, semi-transparent, like Lichess and chess.com.
     if (!this.svgLo) {
       const NS = 'http://www.w3.org/2000/svg';
       this.svgLo = document.createElementNS(NS, 'svg');
       this.svgLo.setAttribute('class', 'shapes lo'); this.svgLo.setAttribute('viewBox', '0 0 800 800');
-      this.shG = this.svgLo.appendChild(document.createElementNS(NS, 'g'));
-      this.shPrev = this.svgLo.appendChild(document.createElementNS(NS, 'polygon'));
+      this.sqG = this.svgLo.appendChild(document.createElementNS(NS, 'g'));
+      this.shG = this.svg.appendChild(document.createElementNS(NS, 'g'));
+      this.shPrev = this.svg.appendChild(document.createElementNS(NS, 'polygon'));
       this.shPrev.setAttribute('opacity', SHAPE_OP); this.shPrev.setAttribute('visibility', 'hidden');
       this.b.insertBefore(this.svgLo, this.pcEl);
     }
@@ -217,10 +217,11 @@ export class Board {
       }
       return `<polygon points="${this._arrowPts(a.from, a.to, w)}" fill="${SHAPE_COLS[col] || SHAPE_COLS.g}" opacity="${op}"/>`;
     };
-    let h = '';
-    for (const a of this.user) if (!a.to || a.to === a.from) h += shape(a, a.c || 'r');
+    let q = '', h = '';
+    for (const a of this.user) if (!a.to || a.to === a.from) q += shape(a, a.c || 'r');
     for (const a of this.arrows) h += shape(a, a.c || 'g', a.op ?? SHAPE_OP, a.w || 18);
     for (const a of this.user) if (a.to && a.to !== a.from) h += shape(a, a.c || 'g', SHAPE_OP);
+    if (this._sqH !== q) this.sqG.innerHTML = this._sqH = q;
     if (this._shapesH !== h) this.shG.innerHTML = this._shapesH = h;
     this._preview();
     // badge: only rebuilt when it actually changes, so its pop animation doesn't replay on every redraw
