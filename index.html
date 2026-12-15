@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kingside chess</title>
+<meta name="claude:search" content="A free chess website: play illustrated character bots with their own personalities and ratings, get coached as you play, solve tactics puzzles and Puzzle Rush, and review games with a local Stockfish engine that labels every move from brilliant to blunder with accuracy scores. Similar to chess.com or Lichess, with XP, levels, streaks and achievements, plus online play against real people through the Lichess API.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/pieces.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="#home" aria-label="Kingside home">
+    <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><rect width="40" height="40" rx="10" fill="var(--acc)"/><path d="M20 6v5M17.5 8.5h5M13 15c2-2.5 12-2.5 14 0l-2.5 13h-9z" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 31h18v3H11z" fill="#fff"/></svg>
+    <span>Kingside</span>
+  </a>
+  <nav class="nav" id="nav">
+    <a href="#play" data-r="play">Play</a>
+    <a href="#puzzles" data-r="puzzles">Puzzles</a>
+    <a href="#review" data-r="review">Review</a>
+    <a href="#analysis" data-r="analysis">Analysis</a>
+    <a href="#online" data-r="online">Online</a>
+    <a href="#profile" data-r="profile">Profile</a>
+  </nav>
+  <a class="lvl" href="#profile" id="lvl" aria-label="Your level"></a>
+</header>
+<main id="view"><p class="boot">Loading Kingside…</p></main>
+<div id="toasts" aria-live="polite"></div>
+<div id="modal" class="modal" hidden></div>
+<footer class="foot">
+  <p>Kingside runs Stockfish 18 inside your browser — analysis never leaves your computer. Engine: <a href="https://github.com/nmrugg/stockfish.js">Stockfish.js</a> (GPLv3). Pieces: cburnett (CC BY-SA 3.0). Opening names: lichess-org/chess-openings (CC0). Online play uses the public <a href="https://lichess.org/api">Lichess API</a>.</p>
+</footer>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
