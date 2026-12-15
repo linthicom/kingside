@@ -1,7 +1,7 @@
 // Gamification: XP, levels, daily streak, achievements, history. Everything lives in this browser.
 import { store, today, dayNumber, toast, esc } from './util.js';
 
-const DEF = { xp: 0, streak: { last: null, count: 0, best: 0 }, ach: {}, botWins: {}, games: [], puzzle: { rating: 1000, solved: 0, seen: [], streak: 0, bestStreak: 0, rushBest: 0, daily: null }, reviews: 0, mistakes: [] };
+const DEF = { xp: 0, streak: { last: null, count: 0, best: 0 }, ach: {}, botWins: {}, games: [], puzzle: { rating: 1000, solved: 0, seen: [], streak: 0, bestStreak: 0, rushBest: 0, daily: null, won: [], hist: [], th: {} }, reviews: 0, mistakes: [] };
 export const P = Object.assign(structuredClone(DEF), store.get('progress', {}));
 for (const k of Object.keys(DEF)) if (P[k] == null) P[k] = structuredClone(DEF[k]);
 P.puzzle = Object.assign(structuredClone(DEF.puzzle), P.puzzle);

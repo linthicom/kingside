@@ -1,6 +1,6 @@
 // Play: pick a character, then the live game (clocks, chat, coach, hints, takebacks, results).
 import { Chess } from './chess.js';
-import { $, $$, esc, store, sleep, avatar, sound, toast, modal, closeModal, fmtClock, settings, clsIcon, CLS, pick } from './util.js';
+import { $, $$, esc, store, sleep, avatar, sound, toast, modal, closeModal, fmtClock, settings, clsIcon, CLS, pick, charCard } from './util.js';
 import { Board, destsOf, kingSq, evalBar } from './board.js';
 import { engine } from './engine.js';
 import { BOTS, TIERS, COACHES, botById, coachById, botMove, thinkTime, line } from './bots.js';
@@ -21,15 +21,16 @@ export function mountSetup(el) {
     el.innerHTML = `
     <div class="setup">
       <div>
-        <h1>Choose your opponent</h1>
-        <p class="mut">Every character runs on Stockfish in your browser, tuned to a rating and a personality. Beat them all to become Champion.${nextBot ? ` Next up on your ladder: <b>${esc(nextBot.name)}</b>.` : ''}</p>
-        ${TIERS.map(t => `<div class="tier ${t === 'Legends' ? 'legends' : ''}"><h3>${t === 'Legends' ? 'History’s greats' : t} <span class="mut">${BOTS.filter(x => x.tier === t).map(x => x.rating).join(' · ')}</span></h3><div class="bots">${BOTS.filter(x => x.tier === t).map(x => card(x, won[x.id])).join('')}</div></div>`).join('')}
-        <div class="tier"><h3>Local</h3><div class="bots">${card(FRIEND)}</div></div>
+        ${TIERS.map(t => { const list = BOTS.filter(x => x.tier === t); return `<div class="tier"><h3>${t === 'Legends' ? 'History’s greats' : t}</h3><div class="bots">${list.map(x => card(x, won[x.id], x.id === prefs.bot)).join('')}</div></div>`; }).join('')}
+        <div class="tier"><h3>Local</h3><div class="bots">${card(FRIEND, false, prefs.bot === 'friend')}</div></div>
       </div>
       <aside class="pick card">
-        <div class="pickhd"><div class="char idle">${avatar(b.av, 132, b.id === 'friend' ? 'happy' : 'neutral')}</div><div><h2 style="margin:0">${esc(b.name)}</h2><div class="mut">${b.rating ? `Rated ${b.rating} · ${b.tier}` : 'Two players, one screen'}</div></div></div>
-        <p class="quote">${esc(b.say ? b.say.greet[0] : 'Grab a friend and take turns.')}</p>
+        <div class="portrait" style="--c:${b.av.bg}"><div class="char idle">${avatar(b.av, 250, b.id === 'friend' ? 'happy' : 'neutral', true)}</div>
+          <div class="nm"><h2>${esc(b.name)}</h2><div class="mut">${b.rating ? `${b.rating} · ${b.tier === 'Legends' ? 'History’s greats' : b.tier}` : 'Two players, one screen'}</div></div></div>
+        <div class="body">
+        <p class="quote">“${esc(b.say ? b.say.greet[0] : 'Grab a friend and take turns.')}”</p>
         <p class="small mut">${esc(b.bio)}</p>
+        ${b.plays ? `<p class="small mut bot-style">${esc(b.plays)}</p>` : ''}
         ${b.id !== 'friend' ? `<div class="opt"><span>Play as</span><div class="seg" id="o-color">${[['w', 'White'], ['r', 'Random'], ['b', 'Black']].map(([v, t]) => `<button data-v="${v}" class="${prefs.color === v ? 'on' : ''}">${t}</button>`).join('')}</div></div>` : ''}
         <div class="opt"><span>Time control</span><div class="seg" id="o-tc">${TCS.map(([, t], i) => `<button data-v="${i}" class="${prefs.tc === i ? 'on' : ''}">${t}</button>`).join('')}</div></div>
         ${b.id !== 'friend' ? `<div class="opt"><span>Coach</span><div class="seg" id="o-coach"><button data-v="" class="${!prefs.coach ? 'on' : ''}">Off</button>${COACHES.map(c => `<button data-v="${c.id}" class="${prefs.coach === c.id ? 'on' : ''}">${esc(c.name.replace('Coach ', ''))}</button>`).join('')}</div>
@@ -37,6 +38,7 @@ export function mountSetup(el) {
         <label class="toggle"><span>Allow takebacks</span><input type="checkbox" id="o-tb" ${prefs.takebacks ? 'checked' : ''}></label>` : ''}
         <button class="btn pri big" id="go" style="width:100%;margin-top:10px">Play ${esc(b.id === 'friend' ? 'pass and play' : b.name)}</button>
         ${app.game && !app.game.result ? `<a class="btn" href="#game" style="width:100%;margin-top:10px">Resume your current game</a>` : ''}
+        </div>
       </aside>
     </div>`;
     $$('.bot', el).forEach(x => x.onclick = () => { prefs.bot = x.dataset.id; store.set('playPrefs', prefs); render(); if (innerWidth < 900) $('.pick', el).scrollIntoView({ behavior: 'smooth' }); });
@@ -47,8 +49,8 @@ export function mountSetup(el) {
   };
   render();
 }
-function card(b, won) {
-  return `<button class="bot" data-id="${b.id}">${won ? '<span class="won" title="Beaten">✓</span>' : ''}${avatar(b.av, 72)}<b>${esc(b.name)}</b><span class="rt">${b.rating ?? 'Pass & play'}</span></button>`;
+function card(b, won, on) {
+  return charCard(b, { won, attrs: `data-id="${b.id}"${on ? ' aria-pressed="true"' : ''}`, sub: b.rating ?? 'Pass & play' }).replace('class="bot"', `class="bot${on ? ' on' : ''}"`);
 }
 
 export function startGame(prefs) {
@@ -57,13 +59,14 @@ export function startGame(prefs) {
   const tc = TCS[prefs.tc]?.[0];
   app.game = { id: 'g' + Date.now().toString(36), botId: friend ? null : prefs.bot, coachId: friend ? null : prefs.coach || null, userColor, tc, clock: tc ? { w: tc[0] * 60000, b: tc[0] * 60000 } : null, moves: [], result: null, reason: null, ts: Date.now(), takebacks: friend ? true : !!prefs.takebacks, said: {} };
   store.set('game', app.game);
+  sound.start();
   location.hash = 'game';
   if (location.hash === '#game') app.route();
 }
 
 // ---------------- live game ----------------
 let ctx = null;
-export function unmountGame() { if (ctx) { clearInterval(ctx.timer); ctx.dead = true; engine('play').stop(); engine('think').stop(); ctx = null; } }
+export function unmountGame() { if (ctx) { clearInterval(ctx.timer); clearTimeout(ctx.idleT); ctx.dead = true; engine('play').stop(); engine('think').stop(); ctx = null; } }
 
 export function mountGame(el) {
   const G = app.game;
@@ -85,7 +88,7 @@ export function mountGame(el) {
       <div class="pstrip" id="ps-bot"></div>
     </div>
     <aside class="side">
-      ${bot ? `<div class="panel stage"><div class="char idle" id="char">${avatar(bot.av, 132, 'neutral')}</div><div class="bubble" id="say">${esc(line(bot, 'greet'))}</div></div>` : ''}
+      ${bot ? `<div class="panel stage" style="--c:${bot.av.bg}"><div class="char idle" id="char">${avatar(bot.av, 150, 'neutral', true)}</div><div class="bubble" id="say">${esc(line(bot, 'greet'))}</div></div>` : ''}
       ${coach ? `<div class="panel coachbox"><div class="bd speech">${avatar(coach.av, 52)}<div class="bubble" id="coach">Hi, I’m ${esc(coach.name)}. Make your move — I’ll tell you what I think of it.</div></div><div class="row" style="padding:0 16px 14px"><button class="btn sm" id="hint">Hint</button><button class="btn sm" id="showbest" hidden>Show best move</button><button class="btn sm" id="retry" hidden>Take back and retry</button></div></div>` : ''}
       <div class="panel">
         <div class="opening" id="opening">Starting position</div>
@@ -116,12 +119,19 @@ export function mountGame(el) {
     ch.classList.add('talking'); clearTimeout(C.talkT); C.talkT = setTimeout(() => ch.classList.remove('talking'), Math.min(3200, 500 + t.length * 45));
   }
   // moods follow the character's own evaluation of the game
-  function setMood(m, temporary) {
+  // draw a face without changing the stored (held) mood
+  function face(m) {
     if (!bot) return;
-    if (!temporary) G.mood = m;
-    const ch = $('#char', el); if (ch) { const talking = ch.classList.contains('talking'); ch.innerHTML = avatar(bot.av, 132, m); ch.dataset.mood = m; }
+    const ch = $('#char', el); if (ch && ch.dataset.mood !== m) { ch.innerHTML = avatar(bot.av, 150, m, true); ch.dataset.mood = m; }
     const sm = $(`#ps-top .who .av`, el); if (sm && top !== G.userColor) sm.outerHTML = avatar(bot.av, 40, m);
-    if (temporary) { clearTimeout(C.moodT); C.moodT = setTimeout(() => setMood(G.mood || 'neutral'), 1600); }
+  }
+  // held moods follow the eval; temporary ones (reactions) flash, then snap back to the held mood
+  function setMood(m, temporary, ms = 1600) {
+    if (!bot) return;
+    clearTimeout(C.moodT);
+    if (!temporary) G.mood = m;
+    face(m);
+    if (temporary) C.moodT = setTimeout(() => face(G.mood || 'neutral'), ms);
   }
   function react(kind) { const ch = $('#char', el); if (!ch) return; ch.classList.remove('hop', 'shake'); ch.offsetHeight; ch.classList.add(kind); setTimeout(() => ch.classList.remove(kind), 700); }
   function moodFor(mine) {
@@ -139,7 +149,8 @@ export function mountGame(el) {
     if (idx < hist.length) { const c = new Chess(); for (let i = 0; i < idx; i++) c.move(hist[i].san); fen = c.fen(); last = idx ? [hist[idx - 1].from, hist[idx - 1].to] : null; check = kingSq(c); }
     const live = idx === hist.length && isUserTurn();
     const row = idx > 0 ? C.coachRows[idx - 1] : null;
-    board.set({ fen, last, check, movable: live ? (G.userColor === 'both' ? chess.turn() : G.userColor) : null, dests: live ? destsOf(chess) : new Map(), badge: row ? { sq: hist[idx - 1].to, cls: row.cls } : null, animate });
+    const canPre = idx === hist.length && !G.result && bot && G.userColor !== 'both' ? G.userColor : null;
+    board.set({ fen, last, check, premovable: canPre, movable: live ? (G.userColor === 'both' ? chess.turn() : G.userColor) : null, dests: live ? destsOf(chess) : new Map(), badge: row ? { sq: hist[idx - 1].to, cls: row.cls } : null, animate });
     if (G.userColor === 'both' && G.autoFlip) board.setOrientation(chess.turn());
     // move list
     const mv = $('#moves', el); let h = '';
@@ -190,7 +201,7 @@ export function mountGame(el) {
     C.view = null; C.hintStep = 0; board.set({ marks: [], arrows: [] });
     $('#showbest', el)?.setAttribute('hidden', ''); $('#retry', el)?.setAttribute('hidden', '');
     if (m.promotion) unlock('promo');
-    if (m.captured && bot) { react('shake'); if (['q', 'r'].includes(m.captured)) { setMood('shock', true); sayBot('lostPiece'); } else sayBot('lostPiece', {}, 0.45); }
+    if (m.captured && bot) { react('shake'); if (['q', 'r'].includes(m.captured)) { setMood('shock', true, 2000); sayBot('lostPiece'); } else { setMood('annoyed', true); sayBot('lostPiece', {}, 0.45); } }
     sync(true);
     if (checkEnd()) return;
     const tok = ++C.token;
@@ -204,17 +215,23 @@ export function mountGame(el) {
     const t0 = performance.now();
     let delay = thinkTime(bot, chess);
     if (G.clock) delay = Math.min(delay, G.clock[color] / 30);
+    // thinking face while calculating, once any reaction to your move has played out
+    const thinkT = setTimeout(() => { if (!C.dead && tok === C.token && C.botThinking) { clearTimeout(C.moodT); face('thinking'); } }, 1500);
     const res = await botMove(engine('play'), chess, bot);
     const wait = delay - (performance.now() - t0); if (wait > 0) await sleep(wait);
+    clearTimeout(thinkT);
     if (C.dead || tok !== C.token || G.result) return;
     C.botThinking = false; $(`[data-think="${color}"]`, el).hidden = true;
+    if ($('#char', el)?.dataset.mood === 'thinking') face(G.mood || 'neutral');
     if (!res.uci) return;
     // personality reactions based on its own evaluation
     let talked = false;
     if (res.evalW != null) {
       const mine = color === 'w' ? res.evalW : -res.evalW;
       const prevMood = G.mood || 'neutral', mood = moodFor(mine);
-      if (G.lastBotEval != null && mine - G.lastBotEval > 250) { sayBot(Math.random() < 0.5 ? 'insult' : 'userBlunder', {}, 0.85); talked = true; }
+      if (G.lastBotEval != null && mine - G.lastBotEval > 250) { sayBot(Math.random() < 0.5 ? 'insult' : 'userBlunder', {}, 0.85); talked = true; C.pounce = true; }
+      // you just played something strong: it noticed
+      else if (G.lastBotEval != null && mine - G.lastBotEval < -150 && bot.say.respect) { sayBot('respect', {}, 0.7); talked = true; }
       else if (mood !== prevMood) {
         const up = ['smug', 'happy'].includes(mood), down = ['worried', 'angry', 'sad'].includes(mood);
         if (up) sayBot(Math.random() < 0.5 ? 'insult' : 'winning'); else if (down) sayBot(Math.random() < 0.6 ? 'cope' : 'losing');
@@ -226,9 +243,15 @@ export function mountGame(el) {
     const m = applyMove({ from: res.uci.slice(0, 2), to: res.uci.slice(2, 4), promotion: res.uci[4] });
     if (!m) return;
     if (m.captured) react('hop');
-    if (!talked) { if (/[+#]/.test(m.san)) sayBot('check', {}, 0.5); else if (m.captured) sayBot('capture', {}, 0.45); }
+    if (m.captured || /[+#]/.test(m.san) || C.pounce || res.fork) setMood('triumph', true);
+    C.pounce = false;
+    if (res.fork && !talked) { sayBot('fork', {}, 0.85); talked = !!bot.say.fork; }
+    if (!talked) { if (/[+#]/.test(m.san)) sayBot('check', {}, 0.5); else if (m.captured) sayBot('capture', {}, 0.45); else if (chess.history().length > 8) sayBot('idle', {}, 0.12); }
     sync(true);
     if (checkEnd()) return;
+    // a bit of chat if you take a long time over your move
+    clearTimeout(C.idleT);
+    C.idleT = setTimeout(() => { if (!C.dead && tok === C.token && !G.result && isUserTurn()) sayBot('idle', {}, 0.8); }, 25000 + Math.random() * 15000);
     if (coach) preAnalyse();
   }
   // ----- coach -----
@@ -309,7 +332,7 @@ export function mountGame(el) {
     if (G.result) return;
     G.result = winner === 'draw' ? '1/2-1/2' : winner === 'w' ? '1-0' : '0-1'; G.reason = reason;
     engine('play').stop(); C.token++;
-    sound.end();
+    sound.end(G.userColor === 'both' ? null : winner === 'draw' ? 'draw' : winner === G.userColor ? 'win' : 'loss');
     const hist = chess.history({ verbose: true });
     const pg = new Chess(); for (const m of G.moves) pg.move(m);
     const wn = G.userColor === 'both' ? 'White' : G.userColor === 'w' ? 'You' : bot.name, bn = G.userColor === 'both' ? 'Black' : G.userColor === 'b' ? 'You' : bot.name;
@@ -325,13 +348,13 @@ export function mountGame(el) {
       unlock('first_win'); if (Object.keys(P.botWins).length >= 5) unlock('beat5'); if (bot.rating >= 2000) unlock('giant');
       if (BOTS.filter(b => b.id !== 'engine').every(b => P.botWins[b.id])) unlock('beatall');
       const lm = hist[hist.length - 1]; if (reason === 'checkmate' && lm.piece === 'n') unlock('knightmate');
-      sayBot('lose'); setMood(bot.temper === 'sad' ? 'sad' : 'angry');
-    } else if (out === 'draw') { xp = 20; sayBot('draw'); setMood('neutral'); } else if (out === 'loss') { xp = 10; sayBot('win'); setMood('happy'); react('hop'); } else xp = 10;
+      sayBot('lose'); setMood('defeat');
+    } else if (out === 'draw') { xp = 20; sayBot('draw'); setMood('draw'); } else if (out === 'loss') { xp = 10; sayBot('win'); setMood('victory'); react('hop'); } else xp = 10;
     save(); sync(false);
     if (xp && hist.length >= 4) addXP(xp, out === 'win' ? `Beat ${bot.name}` : 'Game finished');
     const head = out === 'win' ? 'You won!' : out === 'loss' ? `${bot.name} won` : out === 'draw' ? 'Draw' : G.result === '1-0' ? 'White wins' : G.result === '0-1' ? 'Black wins' : 'Draw';
     setTimeout(() => modal(`
-      <div class="res-hd">${avatar(bot ? bot.av : FRIEND.av, 84, out === 'win' ? (bot.temper === 'sad' ? 'sad' : 'angry') : out === 'loss' ? 'happy' : 'neutral')}<h2>${esc(head)}</h2><p class="mut" style="margin:0">by ${esc(reason)} · ${esc(G.result.replace('1/2-1/2', '½–½'))}</p>
+      <div class="res-hd">${avatar(bot ? bot.av : FRIEND.av, 84, out === 'win' ? 'defeat' : out === 'loss' ? 'victory' : out === 'draw' ? 'draw' : 'neutral')}<h2>${esc(head)}</h2><p class="mut" style="margin:0">by ${esc(reason)} · ${esc(G.result.replace('1/2-1/2', '½–½'))}</p>
       ${bot ? `<p class="quote" style="text-align:left">${esc($('#say', el)?.textContent || '')}</p>` : ''}
       ${xp && hist.length >= 4 ? `<div class="xpgain">+${xp} XP</div>` : ''}</div>
       <div style="display:grid;gap:10px;margin-top:16px">

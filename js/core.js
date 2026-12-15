@@ -32,7 +32,8 @@ export function winPct(cpW) {
 export function evalLabel(line) {
   if (!line) return '0.0';
   if (line.mate != null) return line.mate === 0 ? '#' : (line.mate > 0 ? 'M' : '-M') + Math.abs(line.mate);
-  const v = (line.cp ?? 0) / 100; return (v > 0 ? '+' : '') + v.toFixed(Math.abs(v) >= 10 ? 0 : 1);
+  const v = (line.cp ?? 0) / 100; if (Math.abs(v) < 0.05) return '0.0';
+  return (v > 0 ? '+' : '') + v.toFixed(Math.abs(v) >= 10 ? 0 : 1);
 }
 export function moveAccuracy(before, after) { // win% for the mover
   if (after >= before) return 100;

@@ -35,29 +35,28 @@ export function applySettings() {
   document.documentElement.style.setProperty('--anim', settings.anim + 'ms');
 }
 
-// ---------- sound (synthesized, no files) ----------
-let ac;
-function ctx() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { ac = null; } } return ac; }
-function knock(freq, dur, gain, type = 'triangle', when = 0) {
-  const a = ctx(); if (!a) return;
-  try {
-    if (a.state === 'suspended') a.resume();
-    const t = a.currentTime + when, o = a.createOscillator(), g = a.createGain(), f = a.createBiquadFilter();
-    o.type = type; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(freq * 0.55, t + dur);
-    f.type = 'lowpass'; f.frequency.value = 2400;
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(f).connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.02);
-  } catch { }
+// ---------- sound: recorded files in sounds/ (Lichess "sfx" set by Enigmahack, AGPLv3+) ----------
+const SFX = {};
+function play(name) {
+  if (!settings.sound) return;
+  let a = SFX[name];
+  if (!a) { a = SFX[name] = new Audio(`sounds/${name}.mp3`); a.preload = 'auto'; }
+  // a sound that's still playing gets a copy, so quick moves overlap instead of cutting each other off
+  const n = a.paused || a.ended ? a : a.cloneNode();
+  try { n.currentTime = 0; } catch { }
+  n.play().catch(() => { }); // autoplay blocked before the first click: stay silent
 }
 export const sound = {
-  move() { if (settings.sound) { knock(420, 0.09, 0.35); knock(180, 0.06, 0.2, 'sine'); } },
-  capture() { if (settings.sound) { knock(300, 0.12, 0.45, 'square'); knock(520, 0.05, 0.2, 'triangle', 0.02); } },
-  check() { if (settings.sound) { knock(880, 0.12, 0.25, 'sine'); knock(660, 0.12, 0.2, 'sine', 0.08); } },
-  castle() { if (settings.sound) { knock(420, 0.08, 0.3); knock(420, 0.08, 0.3, 'triangle', 0.09); } },
-  end() { if (settings.sound) { [523, 659, 784].forEach((f, i) => knock(f, 0.35, 0.2, 'sine', i * 0.1)); } },
-  good() { if (settings.sound) { knock(660, 0.12, 0.2, 'sine'); knock(990, 0.18, 0.18, 'sine', 0.08); } },
-  bad() { if (settings.sound) { knock(220, 0.25, 0.25, 'sawtooth'); } },
-  low() { if (settings.sound) knock(1200, 0.05, 0.12, 'square'); },
+  move() { play('Move'); },
+  capture() { play('Capture'); },
+  check() { play('Check'); },
+  castle() { play('Move'); },
+  start() { play('GenericNotify'); },
+  /** out: 'win' | 'loss' | 'draw' from the user's side; anything else (spectating, pass and play) plays a neutral chime */
+  end(out) { play(out === 'win' ? 'Victory' : out === 'loss' ? 'Defeat' : out === 'draw' ? 'Draw' : 'GenericNotify'); },
+  good() { play('GenericNotify'); },
+  bad() { play('LowTime'); },
+  low() { play('LowTime'); },
   forMove(m) { if (!m) return; if (m.san.includes('+') || m.san.includes('#')) this.check(); else if (m.captured) this.capture(); else if (m.san.startsWith('O-')) this.castle(); else this.move(); },
 };
 
@@ -74,9 +73,39 @@ const MOODS = {
   angry: { eyes: 'dot', mouth: 'frown', brow: 'angry', vein: 1 },
   shock: { eyes: 'big', mouth: 'o', brow: 'up' },
   sad: { eyes: 'sad', mouth: 'frown', brow: 'worry', tear: 1 },
+  annoyed: { eyes: 'dot', mouth: 'flat', brow: 'angry' },
+  triumph: { eyes: 'sleepy', mouth: 'grin', brow: 'up' },
+  thinking: { eyes: 'sleepy', mouth: 'flat', brow: 'worry' },
+  victory: { eyes: 'happy', mouth: 'grin', brow: 'up' },
+  draw: { eyes: 'sleepy', mouth: 'flat', brow: 'flat' },
 };
+// Painted portraits: img/chars/<id>/<mood>.png. Characters without a neutral.png keep the SVG face.
+// ART: character id -> Set of moods that have a PNG. Read from directory listings
+// (serve.js and python's http.server both produce them), so missing files never 404.
+export const ART = new Map();
+const listing = async url => { try { const r = await fetch(url); return r.ok ? await r.text() : ''; } catch { return ''; } };
+export async function loadArt(ids) {
+  const root = await listing('img/chars/'), want = new Set(ids), found = [];
+  for (const m of root.matchAll(/href="(?:\.\/)?([\w-]+)\/"/g)) if (want.has(m[1])) found.push(m[1]);
+  await Promise.all(found.map(async id => {
+    const moods = new Set([...(await listing(`img/chars/${id}/`)).matchAll(/href="(?:\.\/)?([\w-]+)\.png"/g)].map(m => m[1]));
+    if (moods.has('neutral')) ART.set(id, moods);
+  }));
+}
+// what to show when a mood's image hasn't been made yet
+const MOOD_FALLBACK = { smug: 'neutral', happy: 'smug', worried: 'neutral', angry: 'worried', sad: 'worried', shock: 'worried', annoyed: 'worried', triumph: 'smug', thinking: 'neutral', victory: 'happy', draw: 'neutral' };
+const fallbackOf = (m, a) => m === 'defeat' ? (a.temper === 'sad' ? 'sad' : 'angry') : MOOD_FALLBACK[m] || 'neutral';
+function portrait(a, size, mood, full) {
+  const have = ART.get(a.id);
+  let m = mood; for (let i = 0; i < 6 && !have.has(m); i++) m = fallbackOf(m, a);
+  if (!have.has(m)) m = 'neutral';
+  const bg = full ? '' : `background:radial-gradient(circle at 30% 20%,${shade(a.bg || '#556', 0.14)},${a.bg || '#556'} 70%);`;
+  return `<img class="av art mood-${mood}" src="img/chars/${a.id}/${m}.png" width="${size}" height="${size}" alt="" draggable="false" style="${bg}">`;
+}
 /** a: look, size in px, mood: neutral|happy|smug|worried|angry|shock|sad */
 export function avatar(a, size = 64, mood = 'neutral', full = false) {
+  if (a.id && ART.has(a.id)) return portrait(a, size, mood, full);
+  if (mood === 'defeat') mood = a.temper === 'sad' ? 'sad' : 'angry';
   const { bg = '#556', skin = '#e8b48f', hair = '#3a2a1e', shirt = '#445', style = 'short', extra = [] } = a;
   const M0 = MOODS[mood] || {};
   const fixedEyes = ['visor', 'glow', 'shades', 'patch', 'monocle', 'glasses'].includes(a.eyes);
@@ -197,6 +226,11 @@ export function avatar(a, size = 64, mood = 'neutral', full = false) {
   if (M0.tear) s += `<path class="sweat" d="M38 52c2 4 3 6 1.5 7.5S35 60 36 57.5z" fill="#7fd0ff"/>`;
   if (M0.vein) s += `<path d="M66 26l4 2-2 4 4 2M70 22l3 3" stroke="#e2392f" stroke-width="2" fill="none" stroke-linecap="round"/>`;
   return s + '</g></svg>';
+}
+
+/** portrait card for a character (setup grid, home) */
+export function charCard(b, { won = false, attrs = '', tag = 'button', sub } = {}) {
+  return `<${tag} class="bot" ${attrs} style="--c:${b.av.bg}">${won ? '<span class="won" title="Beaten">✓</span>' : ''}<div class="art">${avatar(b.av, 180, 'neutral', true)}</div><div class="meta"><b>${esc(b.name)}</b><span class="rt">${esc(sub ?? b.rating ?? '')}</span></div></${tag}>`;
 }
 
 // ---------- move classification metadata ----------

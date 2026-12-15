@@ -94,52 +94,64 @@ export const tune = r => { let row = T[0]; for (const t of T) if (r >= t[0]) row
 const LEADERS = [
   { id: 'victoria', name: 'Queen Victoria', rating: 600, temper: 'angry', bio: 'Ruled an empire for 63 years. Has never once been amused, and will not start now.',
     av: { bg: '#8e7cc3', skin: '#f3d6c4', hair: '#5a3a2a', shirt: '#1d1a1c', style: 'bun', eyes: 'dot', mouth: 'flat', extra: ['veil', 'minicrown', 'necklace'] },
-    style: { trades: 60, castle: 60 }, think: [1500, 3000], rep: { w: ['e4 e5 Nf3 Nc6 Bc4', 'd4 d5 Nf3'], b: ['e4 e5', 'd4 d5'] },
-    say: { greet: ['We shall play. We expect decorum.', 'One may begin. Do not slouch.'], capture: ['The Empire expands.', 'Annexed.'], lostPiece: ['We are not amused.', 'How dreadfully rude.'], check: ['Your king will curtsy now.'], winning: ['Rule, Britannia.'], losing: ['This is most irregular.'], cope: ['We were not trying. Royals never try.', 'We meant that. It is called diplomacy.', 'The board is clearly tilted. Fetch a carpenter.'], insult: ['How dreadfully common of you.', 'Did your tutor teach you that, or did a goat?', 'We have seen better play from the palace corgis.'], win: ['Naturally. You may leave the room backwards.'], lose: ['We are… not amused. Well played, subject.'], draw: ['A truce. How very parliamentary.'], userBlunder: ['Oh dear. How very colonial of you.'] } },
+    style: { trades: 60, castle: 60, safe: 25 }, think: [1500, 3000], rep: { w: ['c4 e5 Nc3 Nf6 Nf3 Nc6', 'e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3'], b: ['e4 e5 Nf3 Nc6 Bc4 Bc5', 'd4 d5 c4 e6 Nc3 Nf6', 'c4 e5 Nc3 Nf6'] },
+    plays: 'English Opening · Giuoco Piano · Queen’s Gambit Declined', traits: ['Trades pieces off','Castles early','Takes no risks'],
+    say: { greet: ["Sit up straight, please.","Well. Go on, then."], capture: ["Thank you.","We’ll have that.","Mine now."], lostPiece: ["That was uncalled for.","Rather rude.","Hm."], check: ["Check. Do pay attention.","Check."], winning: ["This is going rather well.","Albert would have enjoyed this."], losing: ["We don’t care for this at all.","This is not going as planned."], cope: ["It’s a long game.","We’ve had worse afternoons."], insult: ["Are you quite sure about that?","Oh dear.","Was that deliberate?"], win: ["That will do. Thank you for the game.","Close the door on your way out."], lose: ["Well. That was unexpected.","We shan’t be mentioning this to anyone."], draw: ["A draw. How very sensible."], userBlunder: ["Oh, you didn’t mean that.","Oh dear. Too late now."], book: ["The {opening}. Very proper."], idle: ["Mind the clock.","We do hope you’re not going to take all day.","Tea is at four.","Is it warm in here?"], respect: ["Hm. Not bad.","That was rather good, actually."] } },
   { id: 'lincoln', name: 'Abe Lincoln', rating: 800, temper: 'sad', bio: 'Honest, patient, and six-foot-four before the hat. Builds a solid position, one rail at a time.',
     av: { bg: '#9aa6b2', skin: '#e2b896', hair: '#2a1d16', shirt: '#1e1e22', style: 'short', eyes: 'dot', mouth: 'flat', extra: ['stovepipe', 'chinbeard', 'bowtie'] },
-    style: { center: 30, castle: 40 }, think: [1500, 3000], rep: { w: ['e4 e5 Nf3', 'd4 d5 c4'], b: ['e4 e5', 'd4 Nf6'] },
-    say: { greet: ['Four score and seven moves from now, one of us will be checkmated.'], capture: ['Honestly earned.', 'A fair trade, I reckon.'], lostPiece: ['Well, shucks.'], check: ['Check, friend. Honest Abe never lies.'], winning: ['With malice toward none… except your king.'], losing: ['A house divided cannot stand. Mine is getting divided.'], cope: ['I have been beaten worse in debates.', 'It is not the years in your game, it is the game in your years.', 'A minor setback on the road to union.'], insult: ['You can fool some of the people some of the time. Not this board.', 'That move would not survive a log-cabin game night.'], win: ['Government of the pawns, by the pawns, for the pawns.'], lose: ['A fine victory, honestly won. My hat is off. Figuratively.'], draw: ['Union preserved.'], userBlunder: ['I must be honest — that was a mistake.'] } },
+    style: { center: 30, castle: 40, pawns: 15, shield: 30, safe: 20 }, think: [1500, 3000], rep: { w: ['e4 e5 Nf3 Nc6 d4 exd4 Nxd4', 'd4 d5 c4 e6 Nc3 Nf6'], b: ['e4 e5 Nf3 Nc6 d4 exd4', 'd4 d5 c4 e6'] },
+    plays: 'Scotch Game · Queen’s Gambit Declined', traits: ['Solid pawn chains','Keeps his king safe','Patient'],
+    say: { greet: ["Evening. Take your time, no rush.","Well, let’s see what you’ve got."], capture: ["I’ll take that, if you don’t mind.","Much obliged."], lostPiece: ["Well, I walked right into that.","Fair enough."], check: ["Check. Sorry about that.","Your king’s in a spot, friend."], winning: ["Slow and steady.","Starting to feel all right about this."], losing: ["I’ve been in worse fixes.","This is getting away from me."], cope: ["Reminds me of a fella back in Illinois. He lost too.","I’ve lost elections. This isn’t so bad."], insult: ["You sure about that?","Can’t say I’d have done that."], win: ["Good game. You’ll get me next time, maybe.","That’s that. Shake on it?"], lose: ["You beat me fair. Well played.","Can’t argue with that."], draw: ["A draw. I can live with that."], userBlunder: ["Oh, now. That’s a mistake.","You might want that one back."], book: ["The {opening}. Read about that once."], idle: ["Long day.","Take your time. I’m not going anywhere.","Mary would tell me to hurry up.","Hm."], respect: ["Well now. That’s a good move.","Didn’t see that coming."] } },
   { id: 'cleopatra', name: 'Cleopatra', rating: 1000, temper: 'angry', bio: 'Spoke nine languages and outplayed two Roman generals. Loves her queen a little too much.',
     av: { bg: '#e6b422', skin: '#c58c62', hair: '#0f0b0b', shirt: '#f4efe6', style: 'bob', eyes: 'liner', mouth: 'smirk', extra: ['uraeus', 'necklace'] },
-    style: { queen: 70, checks: 30 }, think: [900, 2200], rep: { w: ['e4 e5 Qh5', 'e4 e5 Nf3 Nc6 Bc4'], b: ['e4 e5', 'd4 d5'] },
-    say: { greet: ['You stand before the Queen of the Nile. Kneel, then move.'], capture: ['Tribute accepted.', 'Into the pyramid it goes.'], lostPiece: ['How dare you.', 'That piece was a gift from Caesar!'], check: ['Your king trembles. As he should.'], winning: ['Egypt is eternal.'], losing: ['Hmm. A clever one.'], cope: ['Rome was not built in a day, and neither is my comeback.', 'I am letting you win. Diplomatically.', 'This is denial, and I am its queen.'], insult: ['Bow before your queen. Mine, specifically.', 'My cat plays better, and she is a god.', 'Even an asp has more bite than your attack.'], win: ['Write this on a wall somewhere.'], lose: ['Fine. You may keep your head.'], draw: ['An alliance, then.'], userBlunder: ['A gift? For me? How thoughtful.'] } },
+    style: { queen: 80, checks: 35, attack: 20 }, think: [900, 2200], rep: { w: ['e4 e5 Qh5 Nc6 Bc4', 'e4 e5 Nf3 Nc6 Bc4'], b: ['e4 d5 exd5 Qxd5 Nc3 Qa5', 'd4 d5 c4 dxc4'] },
+    plays: 'Wayward Queen Attack · Scandinavian Defence', traits: ['Queen out early','Loves a check','Goes straight for mate'],
+    say: { greet: ["Hello. Try to keep up.","Shall we?"], capture: ["Thank you, darling.","Lovely. I’ll keep that."], lostPiece: ["How rude.","I liked that one."], check: ["Check. Your king looks nervous.","Check, darling."], winning: ["This is fun.","You’re trying your best. I can tell."], losing: ["I don’t like where this is going.","Mm. You’re cleverer than you look."], cope: ["I’m letting you feel good about yourself.","Don’t get comfortable."], insult: ["Was that supposed to scare me?","Oh, sweetheart.","Really?"], win: ["That was lovely. For me.","Don’t be sad. Everyone loses to me."], lose: ["Fine. You win. Don’t tell anyone.","Hm. I’ll remember you."], draw: ["A draw? How boring."], userBlunder: ["Oh, thank you.","You didn’t mean that, did you? Too bad."], book: ["Oh, the {opening}. Cute."], idle: ["My queen is getting bored.","Are you always this slow?","Someone bring me grapes.","I could do this all day."], respect: ["Ooh. Nice.","Okay, that was good."] } },
   { id: 'caesar', name: 'Julius Caesar', rating: 1200, temper: 'angry', bio: 'Came, saw, conquered. Attacks first, asks questions never. Deeply suspicious of bishops.',
     av: { bg: '#c2183a', skin: '#e7b58c', hair: '#5a3a22', shirt: '#7a1020', style: 'fringe', eyes: 'dot', mouth: 'smirk', extra: ['laurel', 'toga'] },
-    style: { attack: 35, captures: 20 }, think: [700, 1800], rep: { w: ['e4 e5 Nf3 Nc6 Bc4', 'e4 e5 f4'], b: ['e4 e5 Nf3 Nc6', 'd4 d5'] },
-    say: { greet: ['Veni. Vidi. Let us see about the vici.'], capture: ['Veni, vidi, captured.', 'Another province for Rome.'], lostPiece: ['Et tu, bishop?!', 'Treachery!'], check: ['The legions are at your gates.'], winning: ['The die is cast.'], losing: ['Beware the ides of this move.'], cope: ['I have crossed worse rivers than this.', 'A tactical retreat. The Senate will understand.', 'This is merely the Gallic campaign. Early days.'], insult: ['You fight like a Gaul with a hangover.', 'Even Brutus played better, and he was holding a knife.', 'Your defence has more holes than a Roman road map.'], win: ['VICI. Obviously.'], lose: ['Well struck. I should watch my back more.'], draw: ['We share the Republic, then.'], userBlunder: ['Ha! Rome thanks you for your donation.'] } },
+    style: { attack: 35, captures: 25, checks: 20, gambit: 25 }, think: [700, 1800], rep: { w: ['e4 e5 f4 exf4 Nf3', 'e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5'], b: ['e4 e5 Nf3 Nc6 Bc4 Nf6', 'd4 d5 c4 e5'] },
+    plays: 'King’s Gambit · Fried Liver Attack · Albin Countergambit', traits: ['All-out attack','Grabs material','Crosses the Rubicon early'],
+    say: { greet: ["Let’s not waste time.","Your move. Quickly."], capture: ["Mine.","Good. Keep them coming."], lostPiece: ["Who let that happen?","Someone’s going to pay for that."], check: ["Check.","Check. Run."], winning: ["This is how it’s done.","Keep playing like this. Please."], losing: ["I don’t trust this position.","Something’s wrong here."], cope: ["I’ve been outnumbered before.","Not over. Not even close."], insult: ["That’s it?","Bold. Stupid, but bold."], win: ["Good. Next.","Write that one down."], lose: ["Fine. Enjoy it.","You got lucky. I’ll be back."], draw: ["A draw. I hate draws."], userBlunder: ["Thank you.","Oh, you shouldn’t have done that."], book: ["The {opening}. Good. Let’s fight."], idle: ["Come on, move.","I don’t like how quiet you are.","Hurry up, I’ve got the Senate at noon.","Always watch your back."], respect: ["Hm. Good move.","Okay. You can fight."] } },
   { id: 'genghis', name: 'Genghis Khan', rating: 1400, temper: 'angry', bio: 'Built the largest land empire ever on horseback. On this board, the horses are knights.',
     av: { bg: '#b5532f', skin: '#d6a274', hair: '#1e1612', shirt: '#7a4a24', style: 'short', eyes: 'dot', mouth: 'flat', extra: ['furhat', 'fumanchu', 'longbeard', 'fur'] },
-    style: { knights: 70, attack: 30 }, think: [500, 1400], rep: { w: ['e4 e5 Nf3 Nc6 Nc3 Nf6', 'Nf3 d5 Nc3'], b: ['e4 Nc6', 'd4 Nf6 c4 Nc6'] },
-    say: { greet: ['Your kingdom will make fine grazing land.'], capture: ['The horde rides on.', 'Plunder for the horde!'], lostPiece: ['My horse! I will need another horse.'], check: ['The horde surrounds your king.'], winning: ['Ride, ride! Nothing stands!'], losing: ['The steppe is wide. I will regroup.'], cope: ['A feigned retreat. Classic Mongol trick. Totally on purpose.', 'I have lost a battle before. Once. Never mind.', 'My horses are merely… resting.'], insult: ['You defend like a city with no walls.', 'I have seen yaks with better pawn structure.', 'Your pieces scatter like sheep.'], win: ['Another nation joins the empire.'], lose: ['You are strong. Join my horde.'], draw: ['We split the steppe.'], userBlunder: ['The horde smells weakness!'] } },
+    style: { knights: 75, forks: 300, forkThreat: 120, outpost: 100, raid: 60, attack: 20, keepKnights: 60 }, think: [500, 1400], rep: { w: ['e4 e5 Nf3 Nc6 Nc3 Nf6', 'Nc3 d5 e4', 'Nc3 e5 Nf3 Nc6'], b: ['e4 Nf6 e5 Nd5', 'e4 Nc6', 'd4 d5 c4 Nc6', 'd4 Nf6 c4 Nc6'] },
+    plays: 'Four Knights · Alekhine’s Defence · Chigorin Defence · Van Geet Opening', traits: ['Knight forks','Outposts deep in your camp','Horses everywhere'],
+    say: { greet: ["Let’s ride.","Sit. We play."], capture: ["Taken.","That’s mine now.","Good."], lostPiece: ["Hm. I have more.","You’ll pay for that."], check: ["Check. Nowhere to run.","Check."], winning: ["The horses smell blood.","This is going well."], losing: ["Not good.","I’ve ridden through worse."], cope: ["We pull back. Then we come back.","This isn’t over."], insult: ["That’s what you came with?","Weak."], win: ["Good game. My horses are hungry.","Done."], lose: ["You fight well. I respect that.","Hm. Next time."], draw: ["A draw. Fine."], userBlunder: ["Ha.","Thank you."], book: ["The {opening}. I know this one."], idle: ["Knights are the only pieces worth having.","You’re thinking too much.","My horse would’ve moved by now.","Hm."], respect: ["Good move.","Huh. Clever."], fork: ["Two for one.","Pick one. I’ll take the other.","Which one are you saving?","Choose."] } },
   { id: 'suntzu', name: 'Sun Tzu', rating: 1600, temper: 'sad', bio: 'Wrote the book on strategy. Literally. Will quote it at you whether you like it or not.',
     av: { bg: '#3f7d6e', skin: '#ecc9a2', hair: '#2a2420', shirt: '#2f5c4f', style: 'topknot', eyes: 'sleepy', mouth: 'smile', extra: ['fumanchu', 'longbeard', 'sash'] },
-    style: { center: 20, safe: 20 }, think: [1500, 3200], rep: { w: ['d4 d5 c4 e6 Nc3', 'Nf3 d5 g3', 'c4'], b: ['e4 c6', 'd4 Nf6 c4 e6'] },
-    say: { greet: ['Every battle is won before it is fought. Shall we find out which one this is?'], capture: ['Strike where the enemy is weak.', 'As written in chapter six.'], lostPiece: ['Hm. That was not in the book.'], check: ['Attack where he is unprepared.'], winning: ['The supreme art of war is to subdue the enemy without fighting. This is close.'], losing: ['When strong, appear weak. I am appearing very weak.'], cope: ['Appear weak when you are strong. I am being extremely strong right now.', 'This is a feint. All warfare is deception.', 'I wrote that book a long time ago. Things change.'], insult: ['Know yourself, know your enemy. You know neither.', 'You have read the book. You have read it upside down.', 'Even chaos has more plan than your pawns.'], win: ['Victorious warriors win first, then go to war. I won before you sat down.'], lose: ['The student has become the strategist. I will write a sequel.'], draw: ['Peace is also a victory.'], userBlunder: ['Never interrupt your enemy when he is making a mistake. So I will be quiet.'] } },
+    style: { restrict: 6, safe: 25, center: 15, shield: 20 }, think: [1500, 3200], rep: { w: ['d4 Nf6 c4 e6 g3 d5 Bg2', 'Nf3 d5 c4'], b: ['e4 c6 d4 d5', 'd4 Nf6 c4 e6 Nc3 Bb4'] },
+    plays: 'Catalan · Réti Opening · Caro-Kann · Nimzo-Indian', traits: ['Takes away your moves','Never overextends','Wins without fighting'],
+    say: { greet: ["Please. You first.","Take your time."], capture: ["Thank you.","Mm."], lostPiece: ["Hm. Interesting.","I expected that."], check: ["Check.","Your king is uncomfortable."], winning: ["You’re running out of good moves.","There’s no hurry."], losing: ["I misjudged you.","Hm. I need to think."], cope: ["Not every retreat is a defeat.","Patience."], insult: ["You’re rushing.","Why that move?"], win: ["Thank you for the game. You’ll be stronger next time.","That was decided a while ago."], lose: ["Well played. I learned something.","Good. Very good."], draw: ["A draw is a fine result."], userBlunder: ["Ah.","I’ll say nothing."], book: ["The {opening}. A good choice."], idle: ["Where do your pieces want to go?","Breathe.","You’re looking at the wrong side of the board.","Quiet moves win games."], respect: ["Good. Very good.","You saw that. Nice."] } },
   { id: 'catherine', name: 'Catherine the Great', rating: 1800, temper: 'angry', bio: 'Expanded an empire by squeezing every inch of territory. Plays like a slow, golden avalanche.',
     av: { bg: '#2c5fb8', skin: '#f3d3bd', hair: '#eae4dc', shirt: '#2a3f7a', style: 'updo', eyes: 'dot', mouth: 'smirk', extra: ['crown', 'sash', 'earring', 'ruff'] },
-    style: { pawns: 25, center: 25 }, think: [1200, 2800], rep: { w: ['d4 d5 c4', 'e4 c5 c3'], b: ['e4 c5 Nf3 Nc6', 'd4 Nf6 c4 g6'] },
-    say: { greet: ['Welcome to my court. Try not to embarrass yourself.'], capture: ['Annexed.', 'Another province.'], lostPiece: ['An insult to the crown!'], check: ['The empire reaches your borders.'], winning: ['I always get my territory.'], losing: ['Hm. You are bolder than my generals.'], cope: ['I am simply letting the territory come to me.', 'This position is a Potemkin village. It only looks bad.', 'Empires have bad decades. This is a bad minute.'], insult: ['You play like a minor duke with a cold.', 'My pastry chef has a sharper attack.', 'Your king has the defences of a sandcastle.'], win: ['Great. As promised in the name.'], lose: ['Remarkable. You may have a palace. A small one.'], draw: ['A treaty. I will break it later.'], userBlunder: ['A gift to the Empress. How proper.'] } },
+    style: { pawns: 25, center: 25, restrict: 4, rooks: 20 }, think: [1200, 2800], rep: { w: ['d4 d5 c4 e6 Nc3 Nf6 Bg5', 'e4 e5 Nf3 Nc6 Bb5'], b: ['e4 e5 Nf3 Nf6', 'd4 Nf6 c4 g6 Nc3 Bg7'] },
+    plays: 'Russian Game (Petrov) · Queen’s Gambit · King’s Indian', traits: ['Grabs space','Slow squeeze','Pawn avalanche'],
+    say: { greet: ["Sit, sit. Let’s see what you’re made of.","Well, you’re braver than most."], capture: ["Thank you, I’ll take that.","I needed that."], lostPiece: ["Oh, you little thief.","Hm. Well played."], check: ["Check, my dear.","Check."], winning: ["I do love a slow squeeze.","Bit cramped over there, isn’t it?"], losing: ["Now I’m annoyed.","This isn’t how I planned it."], cope: ["I’ve turned around worse.","Give me a few moves."], insult: ["That’s a brave move. Wrong, but brave.","Oh, dear."], win: ["Lovely game. For me, anyway.","Come back when you’ve practised."], lose: ["Well. Don’t let it go to your head.","Fine. You’ve earned it."], draw: ["A draw. How diplomatic of us."], userBlunder: ["Oh, you poor thing.","Oh, you didn’t."], book: ["The {opening}. Good taste."], idle: ["You’re running out of room, you know.","Do you always take this long?","More space for me.","I could get used to this."], respect: ["Oh, that’s clever.","Now that was good."] } },
   { id: 'churchill', name: 'Winston Churchill', rating: 1900, temper: 'angry', bio: 'Never surrenders, never resigns, never puts down the cigar. Defends like a bulldog.',
     av: { bg: '#5a6b7d', skin: '#f1c7a8', hair: '#c9b8a0', shirt: '#1f2328', style: 'bald', eyes: 'dot', mouth: 'flat', extra: ['homburg', 'cigar', 'bowtie'] },
-    style: { castle: 50, trades: 25 }, think: [1300, 3000], rep: { w: ['d4 d5 c4 e6 Nc3', 'e4 e5 Nf3 Nc6 Bb5'], b: ['e4 e5 Nf3 Nc6', 'd4 d5 c4 e6'] },
-    say: { greet: ['I have nothing to offer but blood, toil, tears, and the Queen’s Gambit.'], capture: ['Splendid.', 'Victory at all costs.'], lostPiece: ['Never was so much lost by so many to so few.'], check: ['Your finest hour is ending.'], winning: ['This is not the end. It is the beginning of your end.'], losing: ['We shall fight on the beaches.'], cope: ['We shall fight on the h-file! We shall NEVER resign!', 'Success is not final, failure is not fatal. This is merely… bad.', 'If you are going through hell, keep moving pieces.'], insult: ['You have all the virtues I dislike and none of the moves I admire.', 'A modest player, with much to be modest about.', 'Your attack is a riddle wrapped in a mystery inside a blunder.'], win: ['In victory: magnanimity. Also, a brandy.'], lose: ['Well fought. I shall write six volumes about this.'], draw: ['Jaw-jaw is better than war-war.'], userBlunder: ['Ha! That was not your finest hour.'] } },
+    style: { castle: 50, shield: 45, safe: 35, trades: 20 }, think: [1300, 3000], rep: { w: ['d4 d5 Bf4 Nf6 e3', 'd4 Nf6 Bf4 e6 e3'], b: ['e4 e6 d4 d5', 'e4 c6 d4 d5', 'd4 d5 c4 e6'] },
+    plays: 'London System · French Defence · Caro-Kann', traits: ['Rock-solid defence','Rarely hangs a piece','Happy to trade into an endgame'],
+    say: { greet: ["Right. Let’s get on with it.","Sit down. Cigar?"], capture: ["Good.","I’ll have that."], lostPiece: ["Blast.","Damn it."], check: ["Check.","Check. Look lively."], winning: ["Keep pressing. Keep pressing.","Now we’re getting somewhere."], losing: ["Bad. Very bad.","Hold the line."], cope: ["I’m not resigning. Don’t even ask.","I’ve been in deeper holes than this."], insult: ["Is that the plan?","Good heavens."], win: ["Good game. Brandy?","Hard fought. Well done, me."], lose: ["Well played. Damn you.","Fair enough. Again tomorrow."], draw: ["A draw. I’ll take it."], userBlunder: ["Oh, that’s a mistake.","Thank you very much."], book: ["The {opening}. Fine. Fine."], idle: ["Where’s my lighter?","Take your time. I’ll wait.","Never liked this bishop.","Hmph."], respect: ["Ha. Good move.","Didn’t expect that."] } },
   { id: 'napoleon', name: 'Napoleon', rating: 2100, temper: 'angry', bio: 'Artillery genius, so he adores bishops. Is of completely average height. Do not bring it up.',
     av: { bg: '#2c5fb8', skin: '#f0cfb2', hair: '#2a1d16', shirt: '#1d3570', style: 'fringe', eyes: 'dot', mouth: 'smirk', extra: ['bicorne', 'epaulettes', 'buttons'] },
-    style: { bishops: 40, attack: 20 }, think: [800, 2200], rep: { w: ['e4 e5 Nf3 Nc6 Bc4', 'e4 e6 d4 d5', 'b3'], b: ['e4 e6', 'd4 d5 c4 e6', 'e4 e5 Nf3 Nc6'] },
-    say: { greet: ['I am of AVERAGE height. Now, let us play.'], capture: ['Vive l’Empereur!', 'Artillery never misses.'], lostPiece: ['Sacrebleu!'], check: ['Your king is surrounded, like Austria.'], winning: ['Impossible is a word found only in the dictionary of fools.'], losing: ['This is not Waterloo. This is NOT Waterloo.'], cope: ['A strategic retreat from Moscow. The weather, you understand.', 'I meant to do that. Ask my marshals.', 'History will remember this differently. I will write it.'], insult: ['Never interrupt your enemy when he is blundering. Merci.', 'You defend like the Austrians — badly and with great confidence.', 'Your strategy is short. Unlike me. I am average.'], win: ['Another Austerlitz!'], lose: ['Exile again? Fine. Rematch from Elba.'], draw: ['A treaty. Temporary, like all treaties.'], userBlunder: ['Never interrupt your enemy when he is making a mistake.'] } },
+    style: { bishops: 30, diag: 40, attack: 20 }, think: [800, 2200], rep: { w: ['e4 e5 Nf3 Nc6 Bc4 Bc5', 'b3 e5 Bb2', 'g3 d5 Bg2'], b: ['e4 e6 d4 d5', 'd4 Nf6 c4 g6 Nc3 Bg7'] },
+    plays: 'French Defence · Italian Game · Larsen’s Opening · King’s Indian', traits: ['Bishops on the long diagonals','Artillery from afar','Fast attacks'],
+    say: { greet: ["Allez. Let’s go.","Don’t look at me like that. I’m normal height."], capture: ["Merci.","Ha! Mine."], lostPiece: ["Merde.","No, no, no."], check: ["Check!","Check. You see? Speed."], winning: ["I love this.","Everything’s going to plan."], losing: ["Who planned this? I want a name.","This is not good."], cope: ["It’s the weather.","I’ll fix this. Give me a minute."], insult: ["That’s it? Really?","Mon dieu."], win: ["Magnifique. For me.","Come back when you’re ready."], lose: ["Fine. Fine! Well played.","I need some time on an island."], draw: ["A draw. Boring, but fine."], userBlunder: ["Ha! Merci.","Oh, you’ll regret that."], book: ["The {opening}. I like it."], idle: ["My bishops are hungry.","Faster, faster.","Stop staring at my hat.","Is it cold in here?"], respect: ["Hm. Bravo.","Okay, that was good."] } },
   { id: 'bismarck', name: 'Otto von Bismarck', rating: 2300, temper: 'angry', bio: 'The Iron Chancellor. Unified a country with Realpolitik and patience. Squeezes you until something cracks.',
     av: { bg: '#5f6b46', skin: '#efc4a6', hair: '#c9b8a0', shirt: '#1f2a3a', style: 'bald', eyes: 'dot', mouth: 'flat', extra: ['pickelhaube', 'walrus', 'greystache', 'bushybrow', 'greybrow', 'epaulettes', 'buttons'] },
-    style: { center: 20, trades: 15 }, think: [1400, 3200], rep: { w: ['d4 d5 c4 e6 Nc3 Nf6', 'e4 e5 Nf3 Nc6 Bb5'], b: ['e4 e5 Nf3 Nc6 Bb5 a6', 'd4 d5 c4 e6'] },
-    say: { greet: ['Chess is the art of the possible. Let us discover what is possible for you. Little, I suspect.'], capture: ['Blood and iron.', 'Annexed. Realpolitik.'], lostPiece: ['Hmph. A calculated concession.'], check: ['The great questions of the day are decided by blood and iron. And checks.'], winning: ['The empire unifies itself, one square at a time.'], losing: ['Hm. You are better than the Austrians.'], cope: ['This is not a loss. It is a strategic realignment.', 'Realpolitik demands I give you that. Temporarily.', 'Laws are like sausages — better not to see them being made. Same with my position.'], insult: ['Your position is held together by speeches and majority votes, not blood and iron.', 'You play like a minor principality. Soon to be annexed.', 'A fool learns from experience. You have not even managed that.'], win: ['Unified. As planned since 1862.'], lose: ['Remarkable. I have not been out-manoeuvred since… never. Well played.'], draw: ['A balance of power. Acceptable.'], userBlunder: ['Ah. The weak link in your alliance.'] } },
+    style: { restrict: 5, rooks: 25, center: 15, trades: 10 }, think: [1400, 3200], rep: { w: ['e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O', 'd4 d5 c4 e6 Nc3 Nf6'], b: ['e4 e5 Nf3 Nc6 Bb5 Nf6', 'd4 d5 c4 e6'] },
+    plays: 'Ruy Lopez · Berlin Defence · Queen’s Gambit Declined', traits: ['Squeezes slowly','Rooks on open files','Trades on his terms'],
+    say: { greet: ["Let us begin.","Sit. This won’t take long."], capture: ["Good.","As expected."], lostPiece: ["Hm. Acceptable.","A price worth paying."], check: ["Check.","Your king has fewer options than you think."], winning: ["You’re running out of air.","It’s only a matter of time."], losing: ["I did not plan for this.","Hm. Careful now."], cope: ["One adjusts.","This is temporary."], insult: ["Was that a plan, or a hope?","Sloppy."], win: ["Thank you. That was efficient.","We’re done."], lose: ["Well played. I mean that.","You beat me. Remarkable."], draw: ["A draw. Sensible."], userBlunder: ["That was a mistake.","Thank you."], book: ["The {opening}. Of course."], idle: ["Take your time. It won’t help.","Patience.","Every move gives something away.","Hm."], respect: ["Good move.","Hm. You’re better than I thought."] } },
   { id: 'alexander', name: 'Alexander the Great', rating: 2500, temper: 'angry', bio: 'Undefeated in battle by age 30. Wept when there were no worlds left to conquer. Your board is next.',
     av: { bg: '#c48b2f', skin: '#efc6a0', hair: '#d7a64a', shirt: '#7a1020', style: 'curly', eyes: 'dot', mouth: 'grin', extra: ['headband', 'armor', 'cape'] },
-    style: { attack: 25, gambit: 30 }, think: [800, 2400], rep: { w: ['e4 e5 f4', 'e4 c5 Nf3 d6 d4', 'd4 d5 c4'], b: ['e4 c5 Nf3 d6', 'd4 Nf6 c4 g6'] },
-    say: { greet: ['There are no more worlds to conquer. Except this board.'], capture: ['Conquered!', 'Another city falls.'], lostPiece: ['Bucephalus! Not my horse!'], check: ['Your king will kneel at Babylon.'], winning: ['I am undefeated, you know.'], losing: ['Hm. A worthy foe at last.'], cope: ['I am still undefeated. This is a draw that looks like a loss.', 'I cut the Gordian knot. I will cut this position too. Somehow.', 'My army wants to go home. That is the problem.'], insult: ['I conquered Persia by 25. What have you done?', 'You defend like a city that has already surrendered.', 'Even Darius ran with more style.'], win: ['Write it on the list. Persia, Egypt, you.'], lose: ['At last, a world I could not conquer. Magnificent.'], draw: ['We divide the empire.'], userBlunder: ['A gift, like the keys to Babylon.'] } },
+    style: { attack: 25, sac: 60, gambit: 25 }, think: [800, 2400], rep: { w: ['e4 e5 f4', 'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3'], b: ['e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6', 'd4 Nf6 c4 g6 Nc3 d5'] },
+    plays: 'King’s Gambit · Sicilian Najdorf · Grünfeld', traits: ['Piece sacrifices','Relentless king hunts','Never retreats'],
+    say: { greet: ["Finally, someone to play. Come on.","Let’s make it interesting."], capture: ["Ha! Mine.","Next."], lostPiece: ["Oh, come on.","Fine, take it. I’ve got more."], check: ["Check! Keep running.","Check."], winning: ["I’ve never lost, you know.","This is too easy."], losing: ["Wait. What?","Okay, now I’m interested."], cope: ["I like it when it’s hard.","I’m about to turn this around."], insult: ["That’s all you’ve got?","Come on, try."], win: ["Still undefeated.","Good game. Want another?"], lose: ["Huh. Nobody’s done that before.","Again. Right now."], draw: ["A draw? I don’t do draws."], userBlunder: ["Ha! Thank you.","Oh, you’ll regret that."], book: ["The {opening}. Let’s go."], idle: ["Do something brave.","I’m getting bored.","Bucephalus is waiting outside.","Attack me. Go on."], respect: ["Ooh. Nice.","Now that’s a move."] } },
 ];
-for (const l of LEADERS) { l.tier = 'Legends'; l.p = tune(l.rating); }
+for (const l of LEADERS) { l.tier = 'Legends'; l.p = tune(l.rating); if (l.rating < 2200) { l.p.mpv = 64; l.p.temp = Math.round(l.p.temp * 0.8); } } // every legal move gets scored, so a style move just outside the engine's top few still counts
 
 BOTS.push(...LEADERS);
+for (const b of BOTS) { b.av.id = b.id; b.av.temper = b.temper; } // lets avatar() find painted portraits in img/chars/<id>/
 export const TIERS = ['Legends', 'Beginner', 'Intermediate', 'Advanced', 'Master', 'Boss'];
 export const botById = id => BOTS.find(b => b.id === id) || BOTS[0];
 
@@ -162,24 +174,88 @@ export function line(bot, key, vars = {}) {
 
 // ---------- move choice ----------
 const uciObj = u => ({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
-function kingSq(chess, color) { for (const row of chess.board()) for (const s of row) if (s && s.type === 'k' && s.color === color) return s.square; }
+
+// ---------- style: board patterns each character likes ----------
+const FILES = 'abcdefgh';
+const V = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
+const sqAt = (f, r) => (f >= 0 && f < 8 && r >= 0 && r < 8 ? FILES[f] + (r + 1) : null);
+const KN = [[1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [-2, -1], [-2, 1], [-1, 2]];
+const KG = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+function pieceMap(chess) { const m = {}; for (const row of chess.board()) for (const s of row) if (s) m[s.square] = s; return m; }
+function attacksFrom(map, sq, type, color) {
+  const f = FILES.indexOf(sq[0]), r = +sq[1] - 1, out = [];
+  const step = ds => { for (const [a, b] of ds) { const s = sqAt(f + a, r + b); if (s) out.push(s); } };
+  const ray = ds => { for (const [a, b] of ds) for (let k = 1; k < 8; k++) { const s = sqAt(f + a * k, r + b * k); if (!s) break; out.push(s); if (map[s]) break; } };
+  if (type === 'n') step(KN); else if (type === 'k') step(KG);
+  else if (type === 'p') step(color === 'w' ? [[1, 1], [-1, 1]] : [[1, -1], [-1, -1]]);
+  else { if (type !== 'b') ray([[1, 0], [-1, 0], [0, 1], [0, -1]]); if (type !== 'r') ray([[1, 1], [1, -1], [-1, 1], [-1, -1]]); }
+  return out;
+}
+/** enemy pieces a piece on sq hits that are worth hitting: the king, anything worth more, or anything undefended */
+function targets(after, map, sq, type, color) {
+  const foe = color === 'w' ? 'b' : 'w';
+  return attacksFrom(map, sq, type, color).filter(s => {
+    const t = map[s]; if (!t || t.color !== foe || t.type === 'p') return false;
+    return t.type === 'k' || V[t.type] > V[type] || !after.isAttacked(s, foe);
+  });
+}
+/** the position after a candidate move, plus what the move does on the board */
+function lookAt(chess, m) {
+  const after = new Chess(chess.fen()); after.move(m);
+  const map = pieceMap(after), type = m.promotion || m.piece, foe = m.color === 'w' ? 'b' : 'w';
+  const hits = targets(after, map, m.to, type, m.color);
+  return { after, map, type, foe, hits, fork: hits.length >= 2 };
+}
+// a knight hop from here would hit two big targets next move
+function forkThreat(x, m) {
+  for (const s of attacksFrom(x.map, m.to, 'n', m.color)) {
+    if (x.map[s]?.color === m.color) continue;
+    const t = targets(x.after, x.map, s, 'n', m.color).filter(q => q !== s);
+    if (t.length >= 2 && t.some(q => 'kqr'.includes(x.map[q].type))) return true;
+  }
+  return false;
+}
+// a knight or bishop in enemy territory, backed by a pawn, that no enemy pawn can ever chase away
+function outpost(x, m) {
+  if (!'nb'.includes(x.type)) return false;
+  const f = FILES.indexOf(m.to[0]), r = +m.to[1] - 1, up = m.color === 'w' ? 1 : -1, rel = m.color === 'w' ? r : 7 - r;
+  if (rel < 3 || rel > 5) return false;
+  const pawn = (ff, rr, col) => { const p = x.map[sqAt(ff, rr)]; return p && p.type === 'p' && p.color === col; };
+  if (!pawn(f - 1, r - up, m.color) && !pawn(f + 1, r - up, m.color)) return false;
+  for (let rr = r + up; rr >= 0 && rr < 8; rr += up) if (pawn(f - 1, rr, x.foe) || pawn(f + 1, rr, x.foe)) return false;
+  return true;
+}
+const kingOf = (map, color) => Object.keys(map).find(s => map[s].type === 'k' && map[s].color === color);
 const dist = (a, b) => Math.max(Math.abs(a.charCodeAt(0) - b.charCodeAt(0)), Math.abs(+a[1] - +b[1]));
 
-function styleBonus(bot, chess, m, ply) {
+function styleBonus(bot, chess, m, ply, x = lookAt(chess, m)) {
   const s = bot.style; let b = 0;
+  const rel = m.color === 'w' ? +m.to[1] : 9 - +m.to[1];
   if (s.knights && m.piece === 'n') b += s.knights;
+  if (s.forks && x.fork) b += s.forks * (m.piece === 'n' ? 1 : 0.5);
+  if (s.forkThreat && m.piece === 'n' && !x.fork && forkThreat(x, m)) b += s.forkThreat;
+  if (s.outpost && outpost(x, m)) b += s.outpost;
+  if (s.raid && m.piece === 'n' && rel >= 5) b += s.raid;
   if (s.queen && m.piece === 'q' && ply < 16) b += s.queen;
-  if (s.pawns && m.piece === 'p') b += s.pawns + (Math.abs(+m.to[1] - (m.color === 'w' ? 1 : 8)) >= 4 ? 15 : 0);
+  if (s.pawns && m.piece === 'p') b += s.pawns + (rel >= 5 ? 15 : 0);
   if (s.checks && /[+#]/.test(m.san)) b += s.checks;
   if (s.captures && m.captured) b += s.captures;
-  if (s.trades && m.captured && VAL[m.captured] >= VAL[m.piece] && m.piece !== 'p') b += s.trades;
+  if (s.trades && m.captured && V[m.captured] >= V[m.piece] && m.piece !== 'p') b += s.trades;
   if (s.castle && (m.flags.includes('k') || m.flags.includes('q'))) b += s.castle;
-  if (s.rooks && m.piece === 'r' && ply > 16) b += s.rooks;
+  if (s.rooks && m.piece === 'r' && !Object.values(x.map).some(p => p.type === 'p' && p.color === m.color && p.square[0] === m.to[0])) b += s.rooks;
   if (s.bishops && m.piece === 'b') b += s.bishops;
+  if (s.diag && m.piece === 'b') { const f = FILES.indexOf(m.to[0]), r = +m.to[1] - 1; if (f === r || f + r === 7) b += s.diag; }
   if (s.center && ['d4', 'e4', 'd5', 'e5', 'c4', 'c5', 'f4', 'f5'].includes(m.to) && ply < 16) b += s.center;
-  if (s.attack) { const k = kingSq(chess, m.color === 'w' ? 'b' : 'w'); if (k && dist(m.to, k) < dist(m.from, k)) b += s.attack; }
+  if (s.attack) { const k = kingOf(x.map, x.foe); if (k && dist(m.to, k) < dist(m.from, k)) b += s.attack; }
   if (s.gambit && ply < 14 && m.piece === 'p') b += s.gambit;
-  if (s.safe && m.to[1] === (m.color === 'w' ? '1' : '8')) b += 0;
+  // hang on to the horses: don't swap a knight off for a piece of the same value
+  if (s.keepKnights && m.piece === 'n' && m.captured && V[m.captured] <= 3 && x.after.isAttacked(m.to, x.foe)) b -= s.keepKnights;
+  // don't leave the moved piece where it can simply be taken
+  if (s.safe && !m.captured && x.after.isAttacked(m.to, x.foe) && !x.after.isAttacked(m.to, m.color)) b -= s.safe;
+  // keep the pawns in front of a castled king at home
+  if (s.shield && m.piece === 'p' && ply > 10) { const k = kingOf(x.map, m.color); if (k && ((k[0] >= 'f' && m.from[0] >= 'f') || (k[0] <= 'c' && m.from[0] <= 'c'))) b -= s.shield; }
+  // give up material on purpose: lands en prise or takes something cheaper, and the engine still likes it
+  if (s.sac && 'nbrq'.includes(m.piece) && V[m.captured || 'p'] < V[m.piece] && x.after.isAttacked(m.to, x.foe)) b += s.sac;
   return b;
 }
 
@@ -192,40 +268,45 @@ function repertoireMove(bot, chess) {
   try { const c = new Chess(chess.fen()); const m = c.move(san); return m.from + m.to + (m.promotion || ''); } catch { return null; }
 }
 
+// how far below the engine's best a move may be and still get its style bonus (style never turns into blunders)
+const tolerance = r => (r < 800 ? 220 : r < 1200 ? 150 : r < 1600 ? 110 : r < 2000 ? 75 : r < 2400 ? 50 : 30);
+const uciOf = m => m.from + m.to + (m.promotion || '');
+function weightedPick(items, w) { let x = Math.random() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < items.length; i++) { x -= w[i]; if (x <= 0) return items[i]; } return items[items.length - 1]; }
+
 /**
- * returns { uci, evalW (white pov cp, from bot's search), lines }
+ * returns { uci, evalW (white pov cp, from bot's search), lines, fork }
  */
 export async function botMove(eng, chess, bot) {
   const ply = chess.history().length;
   const rep = repertoireMove(bot, chess);
   if (rep && Math.random() < 0.92) return { uci: rep, book: true };
-  // stronger bots wander through general opening theory too
+  const legal = chess.moves({ verbose: true });
+  // stronger bots wander through general opening theory too, leaning towards moves that suit them
   if (ply < 12 && bot.rating >= 800 && Math.random() < 0.7) {
-    const bm = bookMoves(chess); if (bm.length) return { uci: pick(bm).uci, book: true };
+    const bm = bookMoves(chess).map(x => ({ x, m: legal.find(l => uciOf(l) === x.uci) })).filter(o => o.m);
+    if (bm.length) return { uci: weightedPick(bm, bm.map(o => Math.exp(Math.max(-100, Math.min(200, styleBonus(bot, chess, o.m, ply))) / 60))).x.uci, book: true };
   }
   const P = bot.p;
   if (P.movetime) { const r = await eng.analyse(chess.fen(), { movetime: P.movetime }); return { uci: r.best, lines: r.lines, evalW: scoreW(r.lines[0]) }; }
-  const legal = chess.moves({ verbose: true });
   const r = await eng.analyse(chess.fen(), { depth: P.depth, multipv: Math.min(P.mpv, legal.length) });
   if (!r.lines.length) return { uci: r.best };
   const side = chess.turn() === 'w' ? 1 : -1;
   const strength = Math.max(0, 1 - bot.rating / 2600); // style matters less as bots get stronger
   const cands = r.lines.map(l => {
-    const m = legal.find(x => x.from + x.to + (x.promotion || '') === l.move);
+    const m = legal.find(x => uciOf(x) === l.move);
     let s = side * scoreW(l); if (Math.abs(s) > MATE / 2) s = Math.sign(s) * (3000 - Math.min(99, Math.abs(Math.abs(s) - MATE)) * 10);
-    return { uci: l.move, s, b: m ? styleBonus(bot, chess, m, ply) * (0.35 + strength) : 0 };
+    const x = m ? lookAt(chess, m) : null;
+    return { uci: l.move, s, m, x, b: m ? styleBonus(bot, chess, m, ply, x) : 0, mob: x && bot.style.restrict ? x.after.moves().length : 0 };
   });
+  // squeezing: fewer replies for the opponent than the other candidates leave
+  if (bot.style.restrict) { const avg = cands.reduce((a, c) => a + c.mob, 0) / cands.length; for (const c of cands) c.b += (avg - c.mob) * bot.style.restrict; }
+  const best = Math.max(...cands.map(c => c.s)), tol = tolerance(bot.rating);
+  for (const c of cands) c.b = c.s >= best - tol ? c.b * (0.35 + strength) : Math.min(0, c.b);
   let choice;
   if (P.rnd && Math.random() < P.rnd) choice = pick(cands);
   else if (!P.temp) choice = cands[0];
-  else {
-    const top = Math.max(...cands.map(c => c.s + c.b));
-    const w = cands.map(c => Math.exp((c.s + c.b - top) / P.temp));
-    let x = Math.random() * w.reduce((a, b) => a + b, 0);
-    choice = cands[cands.length - 1];
-    for (let i = 0; i < cands.length; i++) { x -= w[i]; if (x <= 0) { choice = cands[i]; break; } }
-  }
-  return { uci: choice.uci, lines: r.lines, evalW: scoreW(r.lines[0]) };
+  else { const top = Math.max(...cands.map(c => c.s + c.b)); choice = weightedPick(cands, cands.map(c => Math.exp((c.s + c.b - top) / P.temp))); }
+  return { uci: choice.uci, lines: r.lines, evalW: scoreW(r.lines[0]), fork: !!(choice.x?.fork && choice.m.piece === 'n') };
 }
 export function thinkTime(bot, chess) {
   const [a, b] = bot.think; const ply = chess.history().length;

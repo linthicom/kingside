@@ -1,15 +1,38 @@
 // Interactive chessboard: drag or click to move, legal-move dots, animations,
-// right-click arrows/circles, engine arrows, move-classification badges, promotion picker.
+// right-click arrows/circles (with live preview), L-shaped knight arrows, engine arrows,
+// move-classification badges, promotion picker, and a queue of premoves.
 import { settings, CLS } from './util.js';
 
 const FILES = 'abcdefgh';
 const sqXY = (sq, o) => { const f = FILES.indexOf(sq[0]), r = +sq[1] - 1; return o === 'w' ? [f, 7 - r] : [7 - f, r]; };
 const xySq = (x, y, o) => o === 'w' ? FILES[x] + (8 - y) : FILES[7 - x] + (y + 1);
+const onBoard = (f, r) => f >= 0 && f < 8 && r >= 0 && r < 8;
+const sqName = (f, r) => FILES[f] + (r + 1);
 
 export function fenPieces(fen) {
   const map = {}; const rows = fen.split(' ')[0].split('/');
   rows.forEach((row, i) => { let f = 0; for (const ch of row) { if (/\d/.test(ch)) f += +ch; else { map[FILES[f] + (8 - i)] = (ch === ch.toUpperCase() ? 'w' : 'b') + ch.toUpperCase(); f++; } } });
   return map;
+}
+
+/** squares a piece could reach on an empty board: what premoves allow (legality is checked when it's played) */
+export function premoveDests(sq, piece) {
+  const f = FILES.indexOf(sq[0]), r = +sq[1] - 1, c = piece[0], t = piece[1], out = [];
+  const add = (df, dr) => { if (onBoard(f + df, r + dr)) out.push(sqName(f + df, r + dr)); };
+  const slide = dirs => { for (const [df, dr] of dirs) for (let k = 1; k < 8 && onBoard(f + df * k, r + dr * k); k++) out.push(sqName(f + df * k, r + dr * k)); };
+  const ROOK = [[1, 0], [-1, 0], [0, 1], [0, -1]], BISHOP = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
+  if (t === 'N') for (const [df, dr] of [[1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [-2, -1], [-2, 1], [-1, 2]]) add(df, dr);
+  else if (t === 'B') slide(BISHOP);
+  else if (t === 'R') slide(ROOK);
+  else if (t === 'Q') slide([...ROOK, ...BISHOP]);
+  else if (t === 'K') {
+    for (const [df, dr] of [...ROOK, ...BISHOP]) add(df, dr);
+    const home = c === 'w' ? 0 : 7; if (r === home && f === 4) { out.push(sqName(6, home), sqName(2, home)); }
+  } else if (t === 'P') {
+    const d = c === 'w' ? 1 : -1, start = c === 'w' ? 1 : 6;
+    add(0, d); if (r === start) add(0, 2 * d); add(1, d); add(-1, d);
+  }
+  return out;
 }
 
 export class Board {
@@ -18,6 +41,7 @@ export class Board {
     this.onMove = opts.onMove || (() => { }); this.onShapes = opts.onShapes;
     this.movable = null; this.dests = new Map(); this.pos = {}; this.pcs = {};
     this.last = null; this.check = null; this.sel = null; this.arrows = []; this.user = []; this.badge = null; this.marks = [];
+    this.premovable = null; this.premoves = []; this.realFen = null; this.drawing = null;
     this.el.innerHTML = `<div class="board"><div class="sqs"></div><div class="pcs"></div><svg class="shapes" viewBox="0 0 800 800"></svg><div class="promo"></div></div>`;
     this.b = el.firstElementChild; this.sqEl = this.b.children[0]; this.pcEl = this.b.children[1]; this.svg = this.b.children[2]; this.promo = this.b.children[3];
     this._squares(); this._bind();
@@ -46,9 +70,24 @@ export class Board {
     el.classList.toggle('anim', !!anim);
     el.style.transform = `translate(${x * 100}%,${y * 100}%)`;
   }
+  /** the real position with queued premoves applied on top, so the board shows where your pieces are headed */
+  _virtual(fen) {
+    const m = fenPieces(fen);
+    for (const p of this.premoves) {
+      const pc = m[p.from]; if (!pc) break;
+      delete m[p.from];
+      m[p.to] = p.promotion ? pc[0] + p.promotion.toUpperCase() : pc;
+      if (pc[1] === 'K' && Math.abs(FILES.indexOf(p.from[0]) - FILES.indexOf(p.to[0])) === 2) { // castling: bring the rook
+        const rank = p.from[1], kingside = p.to[0] === 'g', rf = (kingside ? 'h' : 'a') + rank, rt = (kingside ? 'f' : 'd') + rank;
+        if (m[rf]) { m[rt] = m[rf]; delete m[rf]; }
+      }
+    }
+    return m;
+  }
   /** set position from FEN; animates pieces that moved */
   setFen(fen, animate = true) {
-    const next = fenPieces(fen); const prev = this.pcs; const keep = {}; const gone = []; const add = [];
+    this.realFen = fen;
+    const next = this.premoves.length ? this._virtual(fen) : fenPieces(fen); const prev = this.pcs; const keep = {}; const gone = []; const add = [];
     for (const [sq, p] of Object.entries(prev)) { if (next[sq] === p.t) keep[sq] = p; else gone.push([sq, p]); }
     for (const [sq, t] of Object.entries(next)) if (!keep[sq]) add.push([sq, t]);
     const used = new Set();
@@ -63,6 +102,7 @@ export class Board {
     this._shapes();
   }
   set(o) {
+    if ('premovable' in o) { this.premovable = o.premovable; if (!o.premovable && this.premoves.length) { this.premoves = []; if (!('fen' in o) && this.realFen) this.setFen(this.realFen, true); } }
     if ('fen' in o) this.setFen(o.fen, o.animate !== false);
     if ('last' in o) this.last = o.last;
     if ('check' in o) this.check = o.check;
@@ -74,15 +114,46 @@ export class Board {
     if (o.clearUser) this.user = [];
     if ('fen' in o || 'movable' in o) this.sel = null;
     this._hl(); this._shapes();
+    // your turn arrived: play the first queued premove if it's legal now, otherwise drop the whole queue
+    if (this.premoves.length && this.movable && this.movable === this.premovable && 'dests' in o) {
+      const p = this.premoves[0];
+      if ((this.dests.get(p.from) || []).includes(p.to)) {
+        this.premoves.shift();
+        queueMicrotask(() => this.onMove(p.from, p.to, p.promotion));
+      } else this.cancelPremoves();
+    }
+  }
+  cancelPremoves() {
+    if (!this.premoves.length) return;
+    this.premoves = []; this.sel = null;
+    if (this.realFen) this.setFen(this.realFen, true);
+    this._hl();
+  }
+  /** 'move' when it's a real move, 'pre' when it would be queued as a premove */
+  _mode(sq) {
+    const p = this.pos[sq]; if (!p) return null;
+    if (this.movable && (this.movable === 'both' || p[0] === this.movable) && !this.premoves.length && this.dests.has(sq)) return 'move';
+    if (this.premovable && p[0] === this.premovable && this.movable !== this.premovable) return 'pre';
+    if (this.premovable && p[0] === this.premovable && this.premoves.length) return 'pre';
+    return null;
+  }
+  _destsFor(sq) {
+    if (!sq) return [];
+    const mode = this._mode(sq);
+    if (mode === 'move') return this.dests.get(sq) || [];
+    if (mode === 'pre') return premoveDests(sq, this.pos[sq]);
+    return [];
   }
   _hl() {
-    for (const d of this.sqEl.children) d.classList.remove('lm', 'sel', 'chk', 'dest', 'cap', 'mark');
+    for (const d of this.sqEl.children) d.classList.remove('lm', 'sel', 'chk', 'dest', 'cap', 'mark', 'pre', 'presel');
     if (this.last) for (const s of this.last) this.sqMap[s]?.classList.add('lm');
     if (this.check) this.sqMap[this.check]?.classList.add('chk');
     for (const s of this.marks) this.sqMap[s]?.classList.add('mark');
+    for (const p of this.premoves) { this.sqMap[p.from]?.classList.add('pre'); this.sqMap[p.to]?.classList.add('pre'); }
     if (this.sel) {
-      this.sqMap[this.sel]?.classList.add('sel');
-      if (settings.dots) for (const t of this.dests.get(this.sel) || []) this.sqMap[t]?.classList.add('dest', ...(this.pos[t] || (this.pos[this.sel]?.[1] === 'P' && t[0] !== this.sel[0]) ? ['cap'] : []));
+      const pre = this._mode(this.sel) === 'pre';
+      this.sqMap[this.sel]?.classList.add(pre ? 'presel' : 'sel');
+      if (settings.dots) for (const t of this._destsFor(this.sel)) this.sqMap[t]?.classList.add('dest', ...(this.pos[t] || (!pre && this.pos[this.sel]?.[1] === 'P' && t[0] !== this.sel[0]) ? ['cap'] : []));
     }
   }
   _shapes() {
@@ -93,12 +164,21 @@ export class Board {
     h += '</defs>';
     const line = (a, col, op = 0.8, w = 18) => {
       if (!a.to || a.from === a.to) { const [x, y] = c(a.from); return `<circle cx="${x}" cy="${y}" r="44" fill="none" stroke="${cols[col]}" stroke-width="8" opacity="${op}"/>`; }
-      const [x1, y1] = c(a.from), [x2, y2] = c(a.to); const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy);
+      const [x1, y1] = c(a.from), [x2, y2] = c(a.to);
+      const fdx = Math.abs(FILES.indexOf(a.from[0]) - FILES.indexOf(a.to[0])), fdy = Math.abs(+a.from[1] - +a.to[1]);
+      // knight jumps draw as an L: the two-square leg first, then the one-square leg
+      if ((fdx === 1 && fdy === 2) || (fdx === 2 && fdy === 1)) {
+        const [mx, my] = Math.abs(y2 - y1) > Math.abs(x2 - x1) ? [x1, y2] : [x2, y1];
+        const dx = x2 - mx, dy = y2 - my, L = Math.hypot(dx, dy), ex = x2 - dx / L * 34, ey = y2 - dy / L * 34;
+        return `<path d="M${x1} ${y1}L${mx} ${my}L${ex} ${ey}" fill="none" stroke="${cols[col]}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" opacity="${op}" marker-end="url(#ah-${col})"/>`;
+      }
+      const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy);
       const ex = x2 - dx / L * 34, ey = y2 - dy / L * 34;
       return `<line x1="${x1}" y1="${y1}" x2="${ex}" y2="${ey}" stroke="${cols[col]}" stroke-width="${w}" stroke-linecap="round" opacity="${op}" marker-end="url(#ah-${col})"/>`;
     };
     for (const a of this.arrows) h += line(a, a.c || 'g', a.op ?? 0.75, a.w || 18);
     for (const a of this.user) h += line(a, a.c || 'o', 0.85);
+    if (this.drawing) h += line(this.drawing, this.drawing.c, 0.55);
     this.svg.innerHTML = h;
     // badge
     this.b.querySelector('.badge')?.remove();
@@ -113,19 +193,29 @@ export class Board {
     const r = this.b.getBoundingClientRect(); const x = Math.floor((e.clientX - r.left) / r.width * 8), y = Math.floor((e.clientY - r.top) / r.height * 8);
     if (x < 0 || x > 7 || y < 0 || y > 7) return null; return xySq(x, y, this.o);
   }
-  _canMove(sq) { const p = this.pos[sq]; if (!p || !this.movable) return false; return (this.movable === 'both' || p[0] === this.movable) && this.dests.has(sq); }
   _bind() {
     let drag = null, rs = null;
+    const shapeColor = e => e.shiftKey ? 'r' : e.altKey ? 'b' : e.ctrlKey || e.metaKey ? 'y' : 'g';
     this.b.addEventListener('contextmenu', e => e.preventDefault());
     this.b.addEventListener('pointerdown', e => {
       if (this.promo.classList.contains('on')) return;
       const sq = this._sqAt(e); if (!sq) return;
-      if (e.button === 2) { rs = sq; return; }
+      if (e.button === 2) {
+        // right-click: cancels premoves, otherwise starts drawing an arrow or circle
+        if (this.premoves.length) { this.cancelPremoves(); return; }
+        if (drag) { this._place(drag.el, drag.from, false); drag.el.classList.remove('drag'); drag = null; this.sel = null; this._hl(); }
+        rs = sq; this.drawing = { from: sq, to: null, c: shapeColor(e) }; this._shapes();
+        this.b.setPointerCapture(e.pointerId);
+        return;
+      }
       if (e.button !== 0) return;
       if (this.user.length) { this.user = []; this._shapes(); this.onShapes && this.onShapes(this.user); }
       // click-to-move onto a destination
-      if (this.sel && this.sel !== sq && (this.dests.get(this.sel) || []).includes(sq)) { this._try(this.sel, sq); return; }
-      if (!this._canMove(sq)) { this.sel = null; this._hl(); return; }
+      if (this.sel && this.sel !== sq && this._destsFor(this.sel).includes(sq)) { this._try(this.sel, sq); return; }
+      if (!this._mode(sq)) {
+        if (this.premoves.length && !this.pos[sq]) this.cancelPremoves();
+        this.sel = null; this._hl(); return;
+      }
       const wasSel = this.sel === sq; this.sel = sq; this._hl();
       const p = this.pcs[sq]; if (!p) return;
       const r = this.b.getBoundingClientRect();
@@ -134,6 +224,11 @@ export class Board {
       e.preventDefault();
     });
     this.b.addEventListener('pointermove', e => {
+      if (rs) {
+        const to = this._sqAt(e) || rs;
+        if (this.drawing && this.drawing.to !== (to === rs ? null : to)) { this.drawing.to = to === rs ? null : to; this._shapes(); }
+        return;
+      }
       if (!drag) return;
       if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 4) return;
       drag.moved = true; drag.el.classList.add('drag'); drag.el.classList.remove('anim');
@@ -142,29 +237,41 @@ export class Board {
       const over = this._sqAt(e); if (over !== drag.over) { drag.over && this.sqMap[drag.over]?.classList.remove('hov'); over && this.sqMap[over]?.classList.add('hov'); drag.over = over; }
     });
     const end = e => {
-      if (e.button === 2 && rs) {
-        const to = this._sqAt(e); if (to) {
-          const k = this.user.findIndex(a => a.from === rs && (a.to || rs) === to);
-          if (k >= 0) this.user.splice(k, 1); else this.user.push({ from: rs, to: to === rs ? null : to, c: e.shiftKey ? 'r' : e.altKey ? 'b' : e.ctrlKey ? 'y' : 'o' });
-          this._shapes(); this.onShapes && this.onShapes(this.user);
+      if (rs) {
+        if (e.button === 2) {
+          const to = this._sqAt(e);
+          if (to) {
+            const c = shapeColor(e), k = this.user.findIndex(a => a.from === rs && (a.to || rs) === to);
+            if (k >= 0) this.user.splice(k, 1); else this.user.push({ from: rs, to: to === rs ? null : to, c });
+            this.onShapes && this.onShapes(this.user);
+          }
         }
-        rs = null; return;
+        rs = null; this.drawing = null; this._shapes();
+        return;
       }
       if (!drag) return;
       const d = drag; drag = null;
       d.over && this.sqMap[d.over]?.classList.remove('hov');
       d.el.classList.remove('drag');
       const to = this._sqAt(e);
-      if (d.moved && to && to !== d.from && (this.dests.get(d.from) || []).includes(to)) { this._try(d.from, to, true); return; }
+      if (d.moved && to && to !== d.from && this._destsFor(d.from).includes(to)) { this._try(d.from, to, true); return; }
       this._place(d.el, d.from, false);
       if (d.moved || d.wasSel) { if (!d.moved && d.wasSel) { this.sel = null; } this._hl(); }
     };
     this.b.addEventListener('pointerup', end);
-    this.b.addEventListener('pointercancel', () => { if (drag) { this._place(drag.el, drag.from, false); drag.el.classList.remove('drag'); drag = null; } });
+    this.b.addEventListener('pointercancel', () => { rs = null; this.drawing = null; this._shapes(); if (drag) { this._place(drag.el, drag.from, false); drag.el.classList.remove('drag'); drag = null; } });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && this.premoves.length && document.body.contains(this.b)) this.cancelPremoves(); });
   }
   _try(from, to, dragged) {
     const p = this.pos[from];
     const promo = p && p[1] === 'P' && (to[1] === '8' || to[1] === '1');
+    if (this._mode(from) === 'pre') { // queue it; premoves always promote to a queen
+      this.premoves.push({ from, to, promotion: promo ? 'q' : undefined });
+      this.sel = null;
+      if (dragged) { const pc = this.pcs[from]; if (pc) this._place(pc.el, from, false); }
+      this.setFen(this.realFen, !dragged); this._hl();
+      return;
+    }
     if (promo && !settings.autoQueen) { this._promo(from, to, dragged); return; }
     this.sel = null; this._hl();
     this._preMove(from, to, dragged);
