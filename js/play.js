@@ -23,11 +23,11 @@ export function mountSetup(el) {
       <div>
         <h1>Choose your opponent</h1>
         <p class="mut">Every character runs on Stockfish in your browser, tuned to a rating and a personality. Beat them all to become Champion.${nextBot ? ` Next up on your ladder: <b>${esc(nextBot.name)}</b>.` : ''}</p>
-        ${TIERS.map(t => `<div class="tier"><h3>${t} <span class="mut">${BOTS.filter(x => x.tier === t).map(x => x.rating).join(' · ')}</span></h3><div class="bots">${BOTS.filter(x => x.tier === t).map(x => card(x, won[x.id])).join('')}</div></div>`).join('')}
+        ${TIERS.map(t => `<div class="tier ${t === 'Legends' ? 'legends' : ''}"><h3>${t === 'Legends' ? 'History’s greats' : t} <span class="mut">${BOTS.filter(x => x.tier === t).map(x => x.rating).join(' · ')}</span></h3><div class="bots">${BOTS.filter(x => x.tier === t).map(x => card(x, won[x.id])).join('')}</div></div>`).join('')}
         <div class="tier"><h3>Local</h3><div class="bots">${card(FRIEND)}</div></div>
       </div>
       <aside class="pick card">
-        <div class="pickhd">${avatar(b.av, 84)}<div><h2 style="margin:0">${esc(b.name)}</h2><div class="mut">${b.rating ? `Rated ${b.rating} · ${b.tier}` : 'Two players, one screen'}</div></div></div>
+        <div class="pickhd"><div class="char idle">${avatar(b.av, 132, b.id === 'friend' ? 'happy' : 'neutral')}</div><div><h2 style="margin:0">${esc(b.name)}</h2><div class="mut">${b.rating ? `Rated ${b.rating} · ${b.tier}` : 'Two players, one screen'}</div></div></div>
         <p class="quote">${esc(b.say ? b.say.greet[0] : 'Grab a friend and take turns.')}</p>
         <p class="small mut">${esc(b.bio)}</p>
         ${b.id !== 'friend' ? `<div class="opt"><span>Play as</span><div class="seg" id="o-color">${[['w', 'White'], ['r', 'Random'], ['b', 'Black']].map(([v, t]) => `<button data-v="${v}" class="${prefs.color === v ? 'on' : ''}">${t}</button>`).join('')}</div></div>` : ''}
@@ -85,7 +85,7 @@ export function mountGame(el) {
       <div class="pstrip" id="ps-bot"></div>
     </div>
     <aside class="side">
-      ${bot ? `<div class="panel"><div class="bd speech">${avatar(bot.av, 52)}<div class="bubble" id="say">${esc(line(bot, 'greet'))}</div></div></div>` : ''}
+      ${bot ? `<div class="panel stage"><div class="char idle" id="char">${avatar(bot.av, 132, 'neutral')}</div><div class="bubble" id="say">${esc(line(bot, 'greet'))}</div></div>` : ''}
       ${coach ? `<div class="panel coachbox"><div class="bd speech">${avatar(coach.av, 52)}<div class="bubble" id="coach">Hi, I’m ${esc(coach.name)}. Make your move — I’ll tell you what I think of it.</div></div><div class="row" style="padding:0 16px 14px"><button class="btn sm" id="hint">Hint</button><button class="btn sm" id="showbest" hidden>Show best move</button><button class="btn sm" id="retry" hidden>Take back and retry</button></div></div>` : ''}
       <div class="panel">
         <div class="opening" id="opening">Starting position</div>
@@ -108,7 +108,27 @@ export function mountGame(el) {
   };
   strip('#ps-top', top); strip('#ps-bot', userBottom);
 
-  function sayBot(key, vars, p = 1) { if (!bot || Math.random() > p) return; const t = line(bot, key, vars); if (t) { const s = $('#say', el); if (s) { s.textContent = t; s.style.animation = 'none'; s.offsetHeight; s.style.animation = ''; } } }
+  function sayBot(key, vars, p = 1) { if (!bot || Math.random() > p) return; const t = line(bot, key, vars); if (t) say(t); }
+  function say(t) {
+    const s = $('#say', el); if (!s) return;
+    s.textContent = t; s.style.animation = 'none'; s.offsetHeight; s.style.animation = '';
+    const ch = $('#char', el); if (!ch) return;
+    ch.classList.add('talking'); clearTimeout(C.talkT); C.talkT = setTimeout(() => ch.classList.remove('talking'), Math.min(3200, 500 + t.length * 45));
+  }
+  // moods follow the character's own evaluation of the game
+  function setMood(m, temporary) {
+    if (!bot) return;
+    if (!temporary) G.mood = m;
+    const ch = $('#char', el); if (ch) { const talking = ch.classList.contains('talking'); ch.innerHTML = avatar(bot.av, 132, m); ch.dataset.mood = m; }
+    const sm = $(`#ps-top .who .av`, el); if (sm && top !== G.userColor) sm.outerHTML = avatar(bot.av, 40, m);
+    if (temporary) { clearTimeout(C.moodT); C.moodT = setTimeout(() => setMood(G.mood || 'neutral'), 1600); }
+  }
+  function react(kind) { const ch = $('#char', el); if (!ch) return; ch.classList.remove('hop', 'shake'); ch.offsetHeight; ch.classList.add(kind); setTimeout(() => ch.classList.remove(kind), 700); }
+  function moodFor(mine) {
+    if (mine >= 700) return 'happy'; if (mine >= 250) return 'smug';
+    if (mine <= -700) return bot.temper === 'sad' ? 'sad' : 'angry'; if (mine <= -250) return 'worried';
+    return 'neutral';
+  }
   function coachSay(html) { const s = $('#coach', el); if (s) { s.innerHTML = html; s.style.animation = 'none'; s.offsetHeight; s.style.animation = ''; } }
 
   function isUserTurn() { return !G.result && (G.userColor === 'both' || chess.turn() === G.userColor); }
@@ -170,7 +190,7 @@ export function mountGame(el) {
     C.view = null; C.hintStep = 0; board.set({ marks: [], arrows: [] });
     $('#showbest', el)?.setAttribute('hidden', ''); $('#retry', el)?.setAttribute('hidden', '');
     if (m.promotion) unlock('promo');
-    if (m.captured && bot) sayBot('lostPiece', {}, 0.45);
+    if (m.captured && bot) { react('shake'); if (['q', 'r'].includes(m.captured)) { setMood('shock', true); sayBot('lostPiece'); } else sayBot('lostPiece', {}, 0.45); }
     sync(true);
     if (checkEnd()) return;
     const tok = ++C.token;
@@ -190,16 +210,23 @@ export function mountGame(el) {
     C.botThinking = false; $(`[data-think="${color}"]`, el).hidden = true;
     if (!res.uci) return;
     // personality reactions based on its own evaluation
+    let talked = false;
     if (res.evalW != null) {
       const mine = color === 'w' ? res.evalW : -res.evalW;
-      if (G.lastBotEval != null && mine - G.lastBotEval > 250 && !G.said['ub' + chess.history().length]) sayBot('userBlunder', {}, 0.8);
-      else if (mine > 500 && !G.said.winning) { G.said.winning = 1; sayBot('winning'); }
-      else if (mine < -500 && !G.said.losing) { G.said.losing = 1; sayBot('losing'); }
+      const prevMood = G.mood || 'neutral', mood = moodFor(mine);
+      if (G.lastBotEval != null && mine - G.lastBotEval > 250) { sayBot(Math.random() < 0.5 ? 'insult' : 'userBlunder', {}, 0.85); talked = true; }
+      else if (mood !== prevMood) {
+        const up = ['smug', 'happy'].includes(mood), down = ['worried', 'angry', 'sad'].includes(mood);
+        if (up) sayBot(Math.random() < 0.5 ? 'insult' : 'winning'); else if (down) sayBot(Math.random() < 0.6 ? 'cope' : 'losing');
+        talked = up || down;
+      } else if (Math.random() < 0.12) { if (['smug', 'happy'].includes(mood)) { sayBot('insult'); talked = true; } else if (['worried', 'angry', 'sad'].includes(mood)) { sayBot('cope'); talked = true; } }
+      if (mood !== prevMood) setMood(mood);
       G.lastBotEval = mine;
     }
     const m = applyMove({ from: res.uci.slice(0, 2), to: res.uci.slice(2, 4), promotion: res.uci[4] });
     if (!m) return;
-    if (/[+#]/.test(m.san)) sayBot('check', {}, 0.5); else if (m.captured) sayBot('capture', {}, 0.45);
+    if (m.captured) react('hop');
+    if (!talked) { if (/[+#]/.test(m.san)) sayBot('check', {}, 0.5); else if (m.captured) sayBot('capture', {}, 0.45); }
     sync(true);
     if (checkEnd()) return;
     if (coach) preAnalyse();
@@ -298,13 +325,13 @@ export function mountGame(el) {
       unlock('first_win'); if (Object.keys(P.botWins).length >= 5) unlock('beat5'); if (bot.rating >= 2000) unlock('giant');
       if (BOTS.filter(b => b.id !== 'engine').every(b => P.botWins[b.id])) unlock('beatall');
       const lm = hist[hist.length - 1]; if (reason === 'checkmate' && lm.piece === 'n') unlock('knightmate');
-      sayBot('lose');
-    } else if (out === 'draw') { xp = 20; sayBot('draw'); } else if (out === 'loss') { xp = 10; sayBot('win'); } else xp = 10;
+      sayBot('lose'); setMood(bot.temper === 'sad' ? 'sad' : 'angry');
+    } else if (out === 'draw') { xp = 20; sayBot('draw'); setMood('neutral'); } else if (out === 'loss') { xp = 10; sayBot('win'); setMood('happy'); react('hop'); } else xp = 10;
     save(); sync(false);
     if (xp && hist.length >= 4) addXP(xp, out === 'win' ? `Beat ${bot.name}` : 'Game finished');
     const head = out === 'win' ? 'You won!' : out === 'loss' ? `${bot.name} won` : out === 'draw' ? 'Draw' : G.result === '1-0' ? 'White wins' : G.result === '0-1' ? 'Black wins' : 'Draw';
     setTimeout(() => modal(`
-      <div class="res-hd">${avatar(bot ? bot.av : FRIEND.av, 84)}<h2>${esc(head)}</h2><p class="mut" style="margin:0">by ${esc(reason)} · ${esc(G.result.replace('1/2-1/2', '½–½'))}</p>
+      <div class="res-hd">${avatar(bot ? bot.av : FRIEND.av, 84, out === 'win' ? (bot.temper === 'sad' ? 'sad' : 'angry') : out === 'loss' ? 'happy' : 'neutral')}<h2>${esc(head)}</h2><p class="mut" style="margin:0">by ${esc(reason)} · ${esc(G.result.replace('1/2-1/2', '½–½'))}</p>
       ${bot ? `<p class="quote" style="text-align:left">${esc($('#say', el)?.textContent || '')}</p>` : ''}
       ${xp && hist.length >= 4 ? `<div class="xpgain">+${xp} XP</div>` : ''}</div>
       <div style="display:grid;gap:10px;margin-top:16px">
@@ -344,7 +371,7 @@ export function mountGame(el) {
     const r = await engine('think').analyse(chess.fen(), { depth: 10 });
     const ev = scoreW(r.lines[0]); const mine = G.userColor === 'w' ? -ev : ev; // bot's view
     if ((Math.abs(ev) < 60 && chess.history().length > 30) || mine < -300) { sayBot('draw'); finish('draw', 'agreement'); }
-    else { const s = $('#say', el); if (s) s.textContent = mine > 100 ? 'A draw? No thanks — I like my position.' : 'Let’s play on a bit.'; }
+    else say(mine > 100 ? 'A draw? No thanks — I like my position.' : 'Let’s play on a bit.');
   });
   const nav = d => { const n = chess.history().length; let v = C.view ?? n; v = d === 'first' ? 0 : d === 'last' ? n : Math.max(0, Math.min(n, v + d)); C.view = v === n ? null : v; sync(); };
   $('#n-first', el).onclick = () => nav('first'); $('#n-prev', el).onclick = () => nav(-1); $('#n-next', el).onclick = () => nav(1); $('#n-last', el).onclick = () => nav('last');
@@ -354,6 +381,8 @@ export function mountGame(el) {
   C.cleanup = () => document.removeEventListener('keydown', C.keys);
 
   sync(false);
+  if (bot && G.mood) setMood(G.mood);
+  if (bot && !G.moves.length) { const ch = $('#char', el); ch && say($('#say', el).textContent); }
   if (G.result) renderCtrls();
   else if (bot && !isUserTurn()) botTurn(++C.token);
   else if (coach) preAnalyse();
