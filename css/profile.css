@@ -1,0 +1,84 @@
+/* profile: owned by its feature; loaded after style.css so it can override it */
+
+/* accent colour: app.js sets --acc and --acc-rgb on :root; these make the remaining hard-coded orange follow it */
+:root{--acc-rgb:255 91 53}
+.btn.pri{box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 6px 20px -6px rgb(var(--acc-rgb) / .55)}
+.btn.pri:hover{background:color-mix(in srgb,var(--acc) 88%,#fff)}
+.bot.on{box-shadow:0 0 0 2px var(--acc),0 18px 34px -12px rgb(var(--acc-rgb) / .45)}
+
+.row.nowrap{flex-wrap:nowrap}
+.pf-k{display:block;font:600 12px Inter,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-bottom:8px}
+.pf-k .dim{letter-spacing:0;text-transform:none;font-weight:500}
+.pf-note{max-width:70ch}
+.pf-code{display:inline-flex;align-items:center;height:36px;padding:0 12px;border-radius:9px;background:var(--bg);font:600 15px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;color:var(--ink);white-space:nowrap}
+
+/* header: name is always an input styled as a heading, so editing never swaps elements */
+.pf-who{flex:1;min-width:240px}
+.pf-name{display:block;width:100%;height:52px;min-height:0!important;margin:0 0 0 -10px;padding:0 10px!important;border:1px solid transparent!important;border-radius:10px;background:transparent!important;font:600 clamp(28px,3.2vw,38px)/1 var(--serif)!important;letter-spacing:-.02em;color:var(--ink);transition:background .15s,border-color .15s}
+.pf-name::placeholder{color:var(--dim)}
+.pf-name:hover{background:var(--s2)!important}
+.pf-name:focus{background:var(--bg)!important;border-color:var(--line)!important;outline:none;box-shadow:0 0 0 2px var(--acc)}
+
+/* share card */
+.pf-share{margin-top:16px;display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:28px}
+.pf-share-link input{font:14px ui-monospace,Menlo,Consolas,monospace;color:var(--mut);height:36px;min-height:0;padding:0 10px;text-overflow:ellipsis}
+.pf-share-id input{height:40px;min-height:0}
+@media (max-width:720px){.pf-share{grid-template-columns:1fr;gap:20px}}
+@media (max-width:520px){.pf-share-link .row.nowrap{flex-wrap:wrap}.pf-share-link input{flex:1 0 100%}}
+
+/* section jump links */
+.pf-jump{display:flex;flex-wrap:wrap;gap:4px;margin-top:16px}
+.pf-jump .btn{color:var(--mut)}
+.pf-jump .btn:hover{color:var(--ink);background:var(--s2)}
+.pf .sec{scroll-margin-top:84px}
+
+.pf-hist{max-height:520px}
+
+/* friends */
+.pf-friends{display:grid;gap:10px}
+.pf-empty{background:var(--s1);border-radius:14px;padding:18px 20px;border:1px dashed var(--line)}
+.pf-fr{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:16px;min-height:84px;padding:12px 16px;background:var(--s1);border-radius:14px;box-shadow:var(--lift)}
+.pf-fr-lvl{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:600 18px var(--serif);color:var(--ink);background:var(--s3);box-shadow:inset 0 0 0 2px var(--acc)}
+.pf-fr-name{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pf-fr-line{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.pf-fr-line code{font:600 12px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em}
+.pf-fr-act{display:flex;gap:6px}
+@media (max-width:640px){.pf-fr{grid-template-columns:44px minmax(0,1fr)}.pf-fr-act{grid-column:1/-1}}
+
+/* mini 4x4 board preview */
+.pf-mb{display:grid;grid-template-columns:repeat(4,1fr);aspect-ratio:1;border-radius:8px;overflow:hidden;box-shadow:0 6px 16px -8px rgba(0,0,0,.7)}
+.pf-mb i{display:block;background-size:100%;background-repeat:no-repeat}
+.pf-mb i.l{background-color:var(--sq-l)}.pf-mb i.d{background-color:var(--sq-d)}
+.pf-mb i.pi{width:auto;height:auto;vertical-align:0}
+
+/* board theme picker */
+.pf-themes{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:12px;max-width:960px}
+@media (max-width:760px){.pf-themes{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.pf-th{display:grid;gap:8px;padding:8px 8px 10px;border:0;border-radius:12px;background:var(--s2);cursor:pointer;font-size:14px;font-weight:600;color:var(--mut);box-shadow:0 0 0 2px transparent;transition:background .15s,color .15s,box-shadow .15s}
+.pf-th:hover{background:var(--s3);color:var(--ink)}
+.pf-th.on{color:var(--ink);box-shadow:0 0 0 2px var(--acc)}
+
+/* accent picker */
+.pf-accs{display:flex;flex-wrap:wrap;gap:8px}
+.pf-acc{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px 0 10px;border:0;border-radius:10px;background:var(--s2);cursor:pointer;font-size:14px;font-weight:600;color:var(--mut);box-shadow:0 0 0 2px transparent;transition:background .15s,color .15s,box-shadow .15s}
+.pf-acc i{width:18px;height:18px;border-radius:50%;background:var(--sw)}
+.pf-acc:hover{background:var(--s3);color:var(--ink)}
+.pf-acc.on{color:var(--ink);box-shadow:0 0 0 2px var(--sw)}
+
+/* read-only player card (#u/...) */
+.pf-cardpage{max-width:680px;margin:24px auto 0}
+.pf-pc{padding:28px}
+.pf-pc-top{display:grid;grid-template-columns:auto minmax(0,1fr) 96px;gap:22px;align-items:center}
+.pf-pc-name{margin:0 0 4px;font-size:clamp(28px,3.4vw,40px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pf-pc-meta{margin-top:12px}
+.pf-pc-meta .chip{text-decoration:none;color:var(--ink);height:36px;border-radius:9px;padding:0 12px}
+.pf-pc-meta .chip:hover{background:var(--s2)}
+.pf-pc .pf-mb{width:96px}
+.pf-pc-stats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:24px}
+.pf-pc-stats div{background:var(--s2);border-radius:12px;padding:12px 14px;display:grid;gap:2px}
+.pf-pc-stats b{font:600 22px/1.15 var(--serif);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pf-pc-stats span{font-size:12px;color:var(--mut)}
+.pf-pc-act{display:flex;align-items:center;flex-wrap:wrap;gap:12px;min-height:52px;margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.pf-pc-act .btn.pri{min-width:168px}
+.pf-cardpage>.pf-note{margin:14px 4px 0}
+@media (max-width:640px){.pf-pc-top{grid-template-columns:auto minmax(0,1fr)}.pf-pc .pf-mb{display:none}.pf-pc-stats{grid-template-columns:repeat(2,1fr)}}

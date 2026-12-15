@@ -13,8 +13,8 @@ import { gameRows } from './profile.js';
 const DEPTHS = [[12, 'Fast'], [16, 'Normal'], [20, 'Deep']];
 const BAD = ['inaccuracy', 'mistake', 'miss', 'blunder', 'megablunder'];
 const SERIOUS = ['mistake', 'miss', 'blunder', 'megablunder'];
-const USER_LOOK = { bg: '#ff5b35', skin: '#e8b48f', hair: '#2a1d14', shirt: '#30281f', style: 'short', eyes: 'dot', mouth: 'smile' };
-const PLAIN_LOOK = { bg: '#4a4038', skin: '#d9b08c', hair: '#3a2a1e', shirt: '#2a2520', style: 'short', eyes: 'dot', mouth: 'flat' };
+const USER_LOOK = { bg: '#ff5b35' };
+const PLAIN_LOOK = { bg: '#4a4038' };
 const uciObj = u => ({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
 const hash = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return 'p' + (h >>> 0).toString(36); };
 
@@ -134,42 +134,44 @@ async function lichessGames(user) {
 }
 
 // ---------------- analyse ----------------
-async function run(el, S, G) {
+// The review screen opens straight away; Stockfish fills in the classifications move by move.
+async function run(el, S, G, startPly = 0) {
   const tok = ++S.tok;
   const c = new Chess();
   try { c.loadPgn(G.pgn); } catch { el.innerHTML = '<div class="note err">This game’s PGN couldn’t be read.</div>'; return; }
   const moves = c.history({ verbose: true });
+  if (!moves.length) { el.innerHTML = '<div class="note err">This game has no moves to review.</div>'; return; }
   const start = c.getHeaders().FEN || new Chess().fen();
   const fens = [start]; { const r = new Chess(start); for (const m of moves) { r.move(m.san); fens.push(r.fen()); } }
   const depth = store.get('rvDepth', 16);
   const key = 'rv:' + G.id;
-  let cached = store.get(key, null);
-  let positions;
-  if (cached && cached.depth >= depth && cached.pos.length === fens.length) positions = cached.pos.map((p, i) => ({ ...p, fen: fens[i] }));
-  else {
-    el.innerHTML = `<div class="card rv-load"><h2>Reviewing ${esc(G.white)} vs ${esc(G.black)}</h2><p class="mut">Stockfish is checking ${moves.length} moves on your computer at depth ${depth}.</p><div class="progress"><i id="pg"></i></div><div class="row" style="justify-content:space-between;margin-top:12px"><span class="mut small" id="pgt">Starting the engine…</span><button class="btn sm ghost" id="cancel">Cancel</button></div></div>`;
-    $('#cancel', el).onclick = () => { S.tok++; engine('think').stop(); source(el, S); };
-    const think = engine('think');
-    try { await think.ready; } catch (e) { el.innerHTML = `<div class="note err"><b>The chess engine couldn’t start.</b> ${esc(e.message)}</div>`; return; }
-    positions = [];
-    const t0 = performance.now();
-    for (let i = 0; i < fens.length; i++) {
-      const p = await analysePos(think, fens[i], depth);
-      if (!S.alive || tok !== S.tok) return;
-      if (p.aborted) return;
-      positions.push(p);
-      const done = (i + 1) / fens.length, el2 = $('#pg', el), el3 = $('#pgt', el);
-      if (el2) el2.style.width = `${Math.round(done * 100)}%`;
-      if (el3) { const left = (performance.now() - t0) / (i + 1) * (fens.length - i - 1) / 1000; el3.textContent = `Move ${Math.ceil(i / 2) || 1} of ${Math.ceil(moves.length / 2)}${i > 3 ? ` · about ${left < 60 ? Math.ceil(left) + ' s' : Math.ceil(left / 60) + ' min'} left` : ''}`; }
-    }
-    store.set(key, { depth, pos: positions.map(p => ({ lines: p.lines, win: p.win, final: p.final })) });
-    pruneCache(key);
-  }
+  const cached = store.get(key, null);
+  const A = { moves, fens, positions: [], R: null, depth, done: false };
+  if (cached && cached.depth >= depth && cached.pos.length === fens.length) { A.positions = cached.pos.map((p, i) => ({ ...p, fen: fens[i] })); A.done = true; }
   await loadBook();
   if (!S.alive || tok !== S.tok) return;
-  const R = classifyGame(positions, moves);
-  rewards(G, R, positions);
-  show(el, S, G, { moves, fens, positions, R, depth });
+  const classify = () => { const k = A.positions.length; A.R = k ? classifyGame(A.positions, moves.slice(0, k - 1)) : null; };
+  if (A.done) classify();
+  const view = show(el, S, G, A, startPly);
+  if (!A.done) {
+    const think = engine('think');
+    try { await think.ready; } catch (e) { view.error(`The chess engine couldn’t start. ${e.message}`); return; }
+    const t0 = performance.now(); let lastUpd = 0;
+    for (let i = 0; i < fens.length; i++) {
+      const p = await analysePos(think, fens[i], depth);
+      if (!S.alive || tok !== S.tok || p.aborted) return;
+      A.positions.push(p);
+      const left = (performance.now() - t0) / (i + 1) * (fens.length - i - 1) / 1000;
+      view.progress((i + 1) / fens.length, `Checking move ${Math.ceil(i / 2) || 1} of ${Math.ceil(moves.length / 2)}${i > 3 ? ` · about ${left < 60 ? Math.ceil(left) + ' s' : Math.ceil(left / 60) + ' min'} left` : ''}`);
+      if (performance.now() - lastUpd > 700 && i < fens.length - 1) { classify(); view.update(); lastUpd = performance.now(); }
+    }
+    store.set(key, { depth, pos: A.positions.map(p => ({ lines: p.lines, win: p.win, final: p.final })) });
+    pruneCache(key);
+    classify();
+    A.done = true;
+  }
+  rewards(G, A.R, A.positions);
+  view.update();
 }
 async function analysePos(think, fen, depth) {
   const c = new Chess(fen);
@@ -209,8 +211,9 @@ function rewards(G, R, positions) {
 }
 
 // ---------------- the review screen ----------------
-function show(el, S, G, A) {
-  const { moves, fens, positions, R } = A;
+// Built once; update() redraws the parts that depend on the engine as results come in.
+function show(el, S, G, A, startPly = 0) {
+  const { moves, fens } = A;
   const n = moves.length, uc = G.userColor === 'w' || G.userColor === 'b' ? G.userColor : null;
   const coach = COACHES[0];
   const bot = G.botId ? botById(G.botId) : null;
@@ -218,9 +221,10 @@ function show(el, S, G, A) {
   const nameOf = c => c === 'w' ? G.white : G.black;
   const op = openingOf(fens.slice(1, 30));
   const pct = v => v == null ? '—' : Math.round(v);
-  const counts = { w: {}, b: {} }; for (const r of R.moves) counts[r.color][r.cls] = (counts[r.color][r.cls] || 0) + 1;
   const bottom = uc === 'b' ? 'b' : 'w';
-  let ply = 0, retry = null;
+  let ply = Math.max(0, Math.min(n, startPly)), retry = null, shownReady = null;
+  const rowAt = k => k ? A.R?.moves[k - 1] || null : null;
+  const ready = k => k ? !!rowAt(k) : A.done; // is there engine data for what go(k) shows?
 
   el.innerHTML = `
   <div class="game rv">
@@ -230,17 +234,16 @@ function show(el, S, G, A) {
       <div class="pstrip" id="ps-bot"></div>
       <div class="rv-under">
         <div class="panel"><svg class="graph" id="graph" viewBox="0 0 1000 110" preserveAspectRatio="none" role="img" aria-label="Evaluation graph"></svg></div>
-        <div class="panel rv-sum"><div class="bd">
-          <div class="acc"><div><div class="mut small">${esc(G.white)}</div><div class="box w">${pct(R.accuracy.w)}<small>Accuracy</small></div></div><div class="mut small">vs</div><div><div class="mut small">${esc(G.black)}</div><div class="box b">${pct(R.accuracy.b)}<small>Accuracy</small></div></div></div>
-          <div class="acc perf"><div class="mut small">${R.perf.w ? `Played like ~${R.perf.w}` : ''}</div><div></div><div class="mut small">${R.perf.b ? `Played like ~${R.perf.b}` : ''}</div></div>
-          <div class="ctab">${CLS_ORDER.map(k => { const a = counts.w[k] || 0, b = counts.b[k] || 0; return `<div class="c" style="color:${a ? CLS[k].color : 'var(--dim)'}">${a}</div><div class="lab ${a || b ? '' : 'zero'}">${clsIcon(k)}${CLS[k].label}</div><div class="c" style="color:${b ? CLS[k].color : 'var(--dim)'}">${b}</div>`; }).join('')}</div>
-          <div class="phases">${[['opening', 'Opening'], ['middlegame', 'Middlegame'], ['endgame', 'Endgame']].map(([k, t]) => `<span class="mut">${t}</span><b>${pct(R.phaseAcc[k].w)}</b><b>${pct(R.phaseAcc[k].b)}</b>`).join('')}</div>
-        </div></div>
+        <div class="panel rv-sum"><div class="bd" id="sum"></div></div>
       </div>
     </div>
     <aside class="side">
+      <div class="panel rv-prog" id="prog"><div class="bd">
+        <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="small" id="pgt">Starting the engine…</span><button class="btn sm ghost" id="cancel">Cancel</button></div>
+        <div class="progress"><i id="pg"></i></div>
+      </div></div>
       <div class="panel coachbox"><div class="bd speech">${avatar(coach.av, 52)}<div class="bubble" id="coach"></div></div>
-        <div class="row" style="padding:0 16px 14px"><button class="btn sm" id="prevbad">◀ Mistake</button><button class="btn sm" id="nextbad">Mistake ▶</button><button class="btn sm" id="retry" hidden>Retry this move</button></div></div>
+        <div class="row" style="padding:0 16px 14px"><button class="btn sm" id="prevbad">◀ Mistake</button><button class="btn sm" id="nextbad">Mistake ▶</button><button class="btn sm" id="retry" style="visibility:hidden">Retry this move</button></div></div>
       <div class="panel">
         <div class="opening">${op ? `<b>${esc(op.eco)}</b> ${esc(op.name)}` : '&nbsp;'}</div>
         <div class="moves" id="moves"></div>
@@ -258,56 +261,73 @@ function show(el, S, G, A) {
 
   const board = new Board($('#board', el), { orientation: bottom, onMove: retryMove });
   const eb = evalBar($('#evb', el));
-  const strip = (sel, c) => { $(sel, el).innerHTML = `<div class="who">${avatar(lookOf(c), 40)}<div><b>${esc(nameOf(c))}</b>${uc === c ? ' <span class="mut">(you)</span>' : ''}<div class="caps mut">${pct(R.accuracy[c])}% accuracy</div></div></div>`; };
+  const strip = (sel, c) => { $(sel, el).innerHTML = `<div class="who">${avatar({ ...lookOf(c), name: nameOf(c) }, 40)}<div><b>${esc(nameOf(c))}</b>${uc === c && !/^you$/i.test(nameOf(c)) ? ' <span class="mut">(you)</span>' : ''}<div class="caps mut">${A.done ? `${pct(A.R.accuracy[c])}% accuracy` : 'Accuracy after the review'}</div></div></div>`; };
   const strips = () => { const topC = board.o === 'w' ? 'b' : 'w'; strip('#ps-top', topC); strip('#ps-bot', board.o); };
-  strips();
 
   // move list
   const mv = $('#moves', el), first = +fens[0].split(' ')[5] || 1, off = moves[0].color === 'b' ? 1 : 0;
-  let h = off ? `<div class="n">${first}.</div><div></div>` : '';
-  R.moves.forEach((r, i) => { if (moves[i].color === 'w') h += `<div class="n">${first + Math.floor((i + off) / 2)}.</div>`; h += `<div class="m" data-i="${i + 1}">${clsIcon(r.cls)}${esc(r.san)}</div>`; });
-  mv.innerHTML = h;
-  $$('.m', mv).forEach(x => x.onclick = () => go(+x.dataset.i));
+  function moveList() {
+    let h = off ? `<div class="n">${first}.</div><div></div>` : '';
+    moves.forEach((m, i) => { const r = A.R?.moves[i]; if (m.color === 'w') h += `<div class="n">${first + Math.floor((i + off) / 2)}.</div>`; h += `<div class="m${r ? '' : ' pending'}${i + 1 === ply ? ' cur' : ''}" data-i="${i + 1}">${r ? clsIcon(r.cls) : ''}${esc(m.san)}</div>`; });
+    mv.innerHTML = h;
+    $$('.m', mv).forEach(x => x.onclick = () => go(+x.dataset.i));
+  }
 
-  // eval graph
+  // eval graph: drawn as far as the engine has got
   const graph = $('#graph', el);
   const X = i => n ? i / n * 1000 : 0, Y = w => 110 - w / 100 * 110;
-  const area = `M0 110 ${positions.map((p, i) => `L${X(i).toFixed(1)} ${Y(p.win).toFixed(1)}`).join(' ')} L1000 110Z`;
-  const dots = R.moves.map((r, i) => SERIOUS.includes(r.cls) || r.cls === 'brilliant' || r.cls === 'great' ? `<line x1="${X(i + 1)}" y1="${Y(positions[i + 1].win)}" x2="${X(i + 1)}" y2="${Y(positions[i + 1].win)}" stroke="${CLS[r.cls].color}" stroke-width="9" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` : '').join('');
-  graph.innerHTML = `<path d="${area}" fill="#ece5da"/><line x1="0" y1="55" x2="1000" y2="55" stroke="rgba(120,110,100,.5)" stroke-width="1" vector-effect="non-scaling-stroke"/><line id="cur" x1="0" y1="0" x2="0" y2="110" stroke="var(--acc)" stroke-width="2" vector-effect="non-scaling-stroke"/>${dots}`;
+  function drawGraph() {
+    const P = A.positions, k = P.length;
+    const area = k ? `M0 110 ${P.map((p, i) => `L${X(i).toFixed(1)} ${Y(p.win).toFixed(1)}`).join(' ')} L${X(k - 1).toFixed(1)} 110Z` : '';
+    const dots = (A.R?.moves || []).map((r, i) => SERIOUS.includes(r.cls) || r.cls === 'brilliant' || r.cls === 'great' ? `<line x1="${X(i + 1)}" y1="${Y(P[i + 1].win)}" x2="${X(i + 1)}" y2="${Y(P[i + 1].win)}" stroke="${CLS[r.cls].color}" stroke-width="9" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` : '').join('');
+    graph.innerHTML = `${area ? `<path d="${area}" fill="#ece5da"/>` : ''}<line x1="0" y1="55" x2="1000" y2="55" stroke="rgba(120,110,100,.5)" stroke-width="1" vector-effect="non-scaling-stroke"/><line id="cur" x1="${X(ply)}" y1="0" x2="${X(ply)}" y2="110" stroke="var(--acc)" stroke-width="2" vector-effect="non-scaling-stroke"/>${dots}`;
+  }
   graph.onclick = e => { const r = graph.getBoundingClientRect(); go(Math.round((e.clientX - r.left) / r.width * n)); };
 
+  function summary() {
+    const box = $('#sum', el);
+    if (!A.done) { box.innerHTML = '<p class="mut small" style="margin:0">Accuracy, the move-class table and phase scores appear when the review finishes.</p>'; return; }
+    const R = A.R, counts = { w: {}, b: {} }; for (const r of R.moves) counts[r.color][r.cls] = (counts[r.color][r.cls] || 0) + 1;
+    box.innerHTML = `
+      <div class="acc"><div><div class="mut small">${esc(G.white)}</div><div class="box w">${pct(R.accuracy.w)}<small>Accuracy</small></div></div><div class="mut small">vs</div><div><div class="mut small">${esc(G.black)}</div><div class="box b">${pct(R.accuracy.b)}<small>Accuracy</small></div></div></div>
+      <div class="acc perf"><div class="mut small">${R.perf.w ? `Played like ~${R.perf.w}` : ''}</div><div></div><div class="mut small">${R.perf.b ? `Played like ~${R.perf.b}` : ''}</div></div>
+      <div class="ctab">${CLS_ORDER.map(k => { const a = counts.w[k] || 0, b = counts.b[k] || 0; return `<div class="c" style="color:${a ? CLS[k].color : 'var(--dim)'}">${a}</div><div class="lab ${a || b ? '' : 'zero'}">${clsIcon(k)}${CLS[k].label}</div><div class="c" style="color:${b ? CLS[k].color : 'var(--dim)'}">${b}</div>`; }).join('')}</div>
+      <div class="phases">${[['opening', 'Opening'], ['middlegame', 'Middlegame'], ['endgame', 'Endgame']].map(([k, t]) => `<span class="mut">${t}</span><b>${pct(R.phaseAcc[k].w)}</b><b>${pct(R.phaseAcc[k].b)}</b>`).join('')}</div>`;
+  }
+
   function go(k) {
-    ply = Math.max(0, Math.min(n, k)); retry = null;
-    const row = ply ? R.moves[ply - 1] : null, m = ply ? moves[ply - 1] : null;
+    ply = Math.max(0, Math.min(n, k)); retry = null; shownReady = ready(ply);
+    const row = rowAt(ply), m = ply ? moves[ply - 1] : null;
     const c = new Chess(fens[ply]);
     const arrows = row && row.best && row.uci !== row.best && !['book', 'forced'].includes(row.cls) ? [{ from: row.best.slice(0, 2), to: row.best.slice(2, 4), c: 'g' }] : [];
     board.set({ fen: fens[ply], last: m ? [m.from, m.to] : null, check: kingSq(c), movable: null, dests: new Map(), badge: row ? { sq: m.to, cls: row.cls } : null, arrows, marks: [] });
-    const p = positions[ply];
-    eb.set(p.win, p.lines.length ? evalLabel(p.lines[0]) : c.isCheckmate() ? '#' : '½', board.o === 'b');
+    const p = A.positions[ply];
+    if (p) eb.set(p.win, p.lines.length ? evalLabel(p.lines[0]) : c.isCheckmate() ? '#' : '½', board.o === 'b');
+    else eb.set(50, '…', board.o === 'b');
     $$('.m', mv).forEach(x => x.classList.toggle('cur', +x.dataset.i === ply));
     $('.m.cur', mv)?.scrollIntoView({ block: 'nearest' });
-    $('#cur', graph).setAttribute('x1', X(ply)); $('#cur', graph).setAttribute('x2', X(ply));
+    $('#cur', graph)?.setAttribute('x1', X(ply)); $('#cur', graph)?.setAttribute('x2', X(ply));
     coachFor(row, m);
     const canRetry = row && BAD.includes(row.cls) && (!uc || row.color === uc);
-    $('#retry', el).hidden = !canRetry;
+    $('#retry', el).style.visibility = canRetry ? '' : 'hidden';
   }
   function coachFor(row, m) {
     const box = $('#coach', el);
+    if (!row && ply) { box.innerHTML = `<div class="explain"><div class="t">${esc(m.san)}</div>Stockfish hasn’t reached this move yet. Its verdict will appear here in a moment.</div>`; return; }
     if (!row) {
-      const a = uc ? R.accuracy[uc] : null;
+      if (!A.done) { box.innerHTML = `<div class="explain"><div class="t">${op ? esc(op.name) : 'Let’s look at this game'}</div>Stockfish is checking every move. Step through the game while it works: each move gets its verdict as soon as it’s checked.</div>`; return; }
+      const R = A.R, a = uc ? R.accuracy[uc] : null;
       const worst = uc ? R.moves.filter(r => r.color === uc && SERIOUS.includes(r.cls)).length : 0;
       box.innerHTML = `<div class="explain"><div class="t">${op ? esc(op.name) : 'Let’s look at this game'}</div>${uc ? `You played with <b>${pct(a)}%</b> accuracy${worst ? ` and made ${worst} serious mistake${worst > 1 ? 's' : ''}. Use “Mistake ▶” to jump to ${worst > 1 ? 'them' : 'it'}` : ' with no serious mistakes. Nicely done'}.` : 'Step through the moves, or jump between the mistakes.'}</div>`;
       return;
     }
     const opp = uc ? (row.color === uc ? (uc === 'w' ? G.black : G.white) : 'you') : (row.color === 'w' ? G.black : G.white);
-    const ex = explain(positions[row.i], positions[row.i + 1], m, row, opp);
-    box.innerHTML = `<div class="explain"><div class="t">${clsIcon(row.cls)} ${esc(ex.title)}</div><span class="mut small">${esc(nameOf(row.color))}${uc === row.color ? ' (you)' : ''}</span><br>${esc(ex.text)}</div>`;
+    const ex = explain(A.positions[row.i], A.positions[row.i + 1], m, row, opp);
+    box.innerHTML = `<div class="explain"><div class="t">${clsIcon(row.cls)} ${esc(ex.title)}</div><span class="mut small">${esc(nameOf(row.color))}${uc === row.color && !/^you$/i.test(nameOf(row.color)) ? ' (you)' : ''}</span><br>${esc(ex.text)}</div>`;
   }
   // retry a bad move from the position before it
   function startRetry() {
-    if (!ply) return;
-    const row = R.moves[ply - 1];
+    const row = rowAt(ply); if (!row) return;
     const c = new Chess(fens[ply - 1]);
     retry = { row, c, k: ply };
     board.set({ fen: fens[ply - 1], last: ply > 1 ? [moves[ply - 2].from, moves[ply - 2].to] : null, check: kingSq(c), badge: null, arrows: [], movable: row.color, dests: destsOf(c) });
@@ -326,7 +346,7 @@ function show(el, S, G, A) {
       box.innerHTML = '<div class="explain">Checking…</div>';
       const p = await analysePos(engine('think'), c.fen(), 12);
       if (!S.alive || retry?.k !== k) return;
-      const before = row.color === 'w' ? positions[k - 1].win : 100 - positions[k - 1].win;
+      const before = row.color === 'w' ? A.positions[k - 1].win : 100 - A.positions[k - 1].win;
       const after = row.color === 'w' ? p.win : 100 - p.win;
       loss = Math.max(0, before - after); ok = loss < 3;
     }
@@ -341,10 +361,13 @@ function show(el, S, G, A) {
     }
   }
   const jump = dir => {
+    const list = A.R?.moves || [];
     const mine = r => SERIOUS.includes(r.cls) && (!uc || r.color === uc);
-    if (dir > 0) { const r = R.moves.find(r => r.i + 1 > ply && mine(r)); if (r) go(r.i + 1); else toast('No more mistakes after this point'); }
-    else { const r = [...R.moves].reverse().find(r => r.i + 1 < ply && mine(r)); if (r) go(r.i + 1); else toast('No earlier mistakes'); }
+    const more = A.done ? '' : ' yet';
+    if (dir > 0) { const r = list.find(r => r.i + 1 > ply && mine(r)); if (r) go(r.i + 1); else toast(`No more mistakes after this point${more}`); }
+    else { const r = [...list].reverse().find(r => r.i + 1 < ply && mine(r)); if (r) go(r.i + 1); else toast('No earlier mistakes'); }
   };
+  const leave = () => { S.tok++; engine('think').stop(); if (S.keys) document.removeEventListener('keydown', S.keys); };
   $('#nextbad', el).onclick = () => jump(1);
   $('#prevbad', el).onclick = () => jump(-1);
   $('#retry', el).onclick = startRetry;
@@ -352,10 +375,22 @@ function show(el, S, G, A) {
   $('#flip', el).onclick = () => { board.flip(); strips(); go(ply); };
   $('#analyse', el).onclick = () => { app.analysisFen = fens[ply]; location.hash = 'analysis'; };
   $('#copy', el).onclick = () => copyText(G.pgn);
-  $('#other', el).onclick = () => { if (S.keys) document.removeEventListener('keydown', S.keys); source(el, S); };
-  $$('#depth button', el).forEach(b => b.onclick = () => { store.set('rvDepth', +b.dataset.d); if (S.keys) document.removeEventListener('keydown', S.keys); run(el, S, G); });
+  $('#other', el).onclick = () => { leave(); source(el, S); };
+  $('#cancel', el).onclick = () => { leave(); source(el, S); };
+  $$('#depth button', el).forEach(b => b.onclick = () => { if (A.done && +b.dataset.d === A.depth) return; store.set('rvDepth', +b.dataset.d); leave(); run(el, S, G, ply); });
   if (S.keys) document.removeEventListener('keydown', S.keys);
   S.keys = e => { if (e.target.closest('input,textarea')) return; if (e.key === 'ArrowLeft') go(ply - 1); if (e.key === 'ArrowRight') go(ply + 1); if (e.key === 'Home') go(0); if (e.key === 'End') go(n); };
   document.addEventListener('keydown', S.keys);
-  go(0);
+
+  function update() {
+    if (A.done) { $('#pg', el).style.width = '100%'; $('#pgt', el).textContent = `Review complete · depth ${A.depth}`; $('#cancel', el).style.visibility = 'hidden'; }
+    strips(); moveList(); drawGraph(); summary();
+    if (!retry && shownReady !== ready(ply)) go(ply);
+  }
+  update(); go(ply);
+  return {
+    update,
+    progress(frac, text) { const a = $('#pg', el), b = $('#pgt', el); if (a) a.style.width = `${Math.round(frac * 100)}%`; if (b) b.textContent = text; },
+    error(msg) { const b = $('#pgt', el); if (b) { b.textContent = msg; b.classList.add('err'); } },
+  };
 }

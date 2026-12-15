@@ -206,15 +206,16 @@ label.f{display:grid;gap:6px;font-weight:600;font-size:14px;color:var(--mut)}
 .tier h3{display:flex;align-items:baseline;gap:12px}
 .tier h3 .mut{font:500 12px Inter,sans-serif;letter-spacing:.02em;text-transform:none;color:var(--dim)}
 .bots{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
-.bot{--c:#556;position:relative;display:block;aspect-ratio:1;padding:0;border:0;border-radius:16px;overflow:hidden;cursor:pointer;text-align:left;color:var(--ink);text-decoration:none;font:inherit;
-  background:radial-gradient(120% 85% at 50% 18%,color-mix(in srgb,var(--c) 70%,#000) 0%,color-mix(in srgb,var(--c) 18%,#0d0b0a) 78%);
+.bot{--c:#556;position:relative;display:flex;flex-direction:column;padding:0;border:0;border-radius:16px;overflow:hidden;cursor:pointer;text-align:left;color:var(--ink);text-decoration:none;font:inherit;
+  background:var(--s2);
   box-shadow:var(--lift);transition:transform .2s ease,box-shadow .2s ease}
 .bot:hover{transform:translateY(-3px);box-shadow:0 18px 34px -12px rgba(0,0,0,.75)}
 .bot.on{box-shadow:0 0 0 2px var(--acc),0 18px 34px -12px rgba(255,91,53,.45)}
-.bot .art{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.bot .art{position:relative;aspect-ratio:1;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(120% 85% at 50% 18%,color-mix(in srgb,var(--c) 70%,#000) 0%,color-mix(in srgb,var(--c) 18%,#0d0b0a) 78%)}
 .bot .art .av{width:100%;height:100%;border-radius:0;filter:drop-shadow(0 10px 12px rgba(0,0,0,.35))}
-.bot .meta{position:absolute;left:0;right:0;bottom:0;padding:26px 12px 10px;background:linear-gradient(rgba(12,10,9,0),rgba(12,10,9,.9) 60%);display:grid;gap:2px}
-.bot b{font:600 16px/1.15 var(--serif)}
+.bot .meta{flex:1;padding:9px 12px 11px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.bot b{font:600 15px/1.2 var(--serif);text-wrap:balance}
+.bot .meta .rt{margin-top:auto}
 .bot .rt{font-size:12px;color:var(--mut);font-weight:600;font-variant-numeric:tabular-nums}
 .bot .won{position:absolute;right:8px;top:8px;width:24px;height:24px;border-radius:50%;background:var(--acc2);color:#2a1d0c;display:grid;place-items:center;font-size:13px;font-weight:900;z-index:2}
 .setup{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,380px);gap:32px;align-items:start}
@@ -434,3 +435,22 @@ label.f{display:grid;gap:6px;font-weight:600;font-size:14px;color:var(--mut)}
 .bot-style{display:grid;gap:8px;margin:4px 0 14px}
 .bot-style .k{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);margin-right:6px}
 .bot-style .tags{display:flex;flex-wrap:wrap;gap:6px}
+/* review: progress while the board is already usable */
+.rv-prog .bd{display:flex;flex-direction:column;gap:10px}
+.rv-prog .progress{height:6px}
+.rv-prog .err{color:var(--bad)}
+.moves .m.pending{opacity:.55}
+/* keep side panels a steady size so stepping through moves doesn't shift the layout */
+html{scrollbar-gutter:stable}
+.opening{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.an .lines{height:123px;overflow:hidden}
+.lines.stale .ln{opacity:.45}
+.an .bookmoves{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;height:40px;align-items:flex-start}
+.an .bookmoves:empty::after{content:"No book moves here";font-size:13px;color:var(--dim);padding-top:4px}
+.rv .coachbox .bubble{height:150px;overflow-y:auto;scrollbar-width:thin}
+.an .moves,.rv .moves{height:min(36dvh,360px);max-height:none}
+/* board feel: grab cursors, and a nudge on the king when a move is refused while in check */
+.sq.grab{cursor:grab}
+.board.dragging,.board.dragging .sq{cursor:grabbing}
+.sq.nope{animation:nope .45s ease-out}
+@keyframes nope{0%,100%{transform:none}20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}

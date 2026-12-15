@@ -1,0 +1,8 @@
+/* board: owned by its feature; loaded after style.css so it can override it */
+
+/* arrows and right-click square highlights (see Board._shapes) are drawn in svg.shapes.lo, which
+   sits under the pieces (z-index 2) but above the move/selection highlights. The dragged piece is 9,
+   the move badge 8. Shapes appear and disappear instantly: no transitions or animations. */
+.board svg.shapes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
+.board svg.shapes.lo{z-index:1}
+.board svg.shapes,.board svg.shapes *{transition:none!important;animation:none!important}

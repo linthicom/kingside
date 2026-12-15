@@ -8,12 +8,17 @@ import { loadBook, openingOf, scoreW, winPct, evalLabel, classifyGame, explain }
 import { P, addXP, recordGame, unlock, save } from './progress.js';
 import { app } from './app.js';
 
-const TCS = [[null, 'No clock'], [[3, 2], '3 | 2'], [[5, 0], '5 min'], [[10, 0], '10 min'], [[15, 10], '15 | 10'], [[30, 0], '30 min']];
+// Saved prefs and the rematch button store an index into TCS, so only ever append to it.
+const TCS = [[null, 'No clock'], [[3, 2], '3 | 2'], [[5, 0], '5 min'], [[10, 0], '10 min'], [[15, 10], '15 | 10'], [[30, 0], '30 min'],
+  [[1, 0], '1 min'], [[1, 1], '1 | 1'], [[2, 1], '2 | 1'], [[3, 0], '3 min'], [[5, 3], '5 | 3'], [[10, 5], '10 | 5'], [[30, 20], '30 | 20']];
+const TC_CATS = [['Bullet', [6, 7, 8]], ['Blitz', [9, 1, 2, 10]], ['Rapid', [3, 11, 4]], ['Classical', [5, 12]], ['Casual', [0]]];
+const SIDES = [['w', 'White', '<i class="pi wK"></i>'], ['r', 'Random', '<i class="pi wK"></i><i class="pi bK"></i>'], ['b', 'Black', '<i class="pi bK"></i>']];
 const FRIEND = { id: 'friend', name: 'A friend', rating: null, bio: 'Pass and play on this device. Great for teaching someone.', av: { bg: '#3d3328', skin: '#e8b48f', hair: '#5b3a22', shirt: '#ff5b35', style: 'curly', eyes: 'happy', mouth: 'grin' } };
 
 // ---------------- setup screen ----------------
 export function mountSetup(el) {
   const prefs = Object.assign({ bot: 'pip', color: 'w', tc: 0, coach: '', takebacks: true }, store.get('playPrefs', {}));
+  if (!TCS[prefs.tc]) prefs.tc = 0;
   const render = () => {
     const b = prefs.bot === 'friend' ? FRIEND : botById(prefs.bot);
     const won = P.botWins;
@@ -31,8 +36,8 @@ export function mountSetup(el) {
         <p class="quote">“${esc(b.say ? b.say.greet[0] : 'Grab a friend and take turns.')}”</p>
         <p class="small mut">${esc(b.bio)}</p>
         ${b.plays ? `<p class="small mut bot-style">${esc(b.plays)}</p>` : ''}
-        ${b.id !== 'friend' ? `<div class="opt"><span>Play as</span><div class="seg" id="o-color">${[['w', 'White'], ['r', 'Random'], ['b', 'Black']].map(([v, t]) => `<button data-v="${v}" class="${prefs.color === v ? 'on' : ''}">${t}</button>`).join('')}</div></div>` : ''}
-        <div class="opt"><span>Time control</span><div class="seg" id="o-tc">${TCS.map(([, t], i) => `<button data-v="${i}" class="${prefs.tc === i ? 'on' : ''}">${t}</button>`).join('')}</div></div>
+        ${b.id !== 'friend' ? `<div class="opt"><span>Play as</span><div class="sides" id="o-color" role="group" aria-label="Play as">${SIDES.map(([v, t, pcs]) => `<button data-v="${v}" class="side-${v}${prefs.color === v ? ' on' : ''}" aria-pressed="${prefs.color === v}"><span class="sw">${pcs}</span><em>${t}</em></button>`).join('')}</div></div>` : ''}
+        <div class="opt"><span>Time control</span><div class="tcs" id="o-tc" role="group" aria-label="Time control">${TC_CATS.map(([cat, ids]) => `<div class="tc-cat"><h4>${cat}</h4>${ids.map(i => `<button data-v="${i}" class="${prefs.tc === i ? 'on' : ''}" aria-pressed="${prefs.tc === i}"${i === 0 ? ' style="grid-column:span 2"' : ''}>${TCS[i][1]}</button>`).join('')}</div>`).join('')}</div></div>
         ${b.id !== 'friend' ? `<div class="opt"><span>Coach</span><div class="seg" id="o-coach"><button data-v="" class="${!prefs.coach ? 'on' : ''}">Off</button>${COACHES.map(c => `<button data-v="${c.id}" class="${prefs.coach === c.id ? 'on' : ''}">${esc(c.name.replace('Coach ', ''))}</button>`).join('')}</div>
           ${prefs.coach ? `<div class="speech coachbox" style="margin-top:8px">${avatar(coachById(prefs.coach).av, 44)}<div class="bubble small">${esc(coachById(prefs.coach).bio)} I’ll comment on every move, warn you about blunders and give hints.</div></div>` : ''}</div>
         <label class="toggle"><span>Allow takebacks</span><input type="checkbox" id="o-tb" ${prefs.takebacks ? 'checked' : ''}></label>` : ''}
@@ -42,8 +47,13 @@ export function mountSetup(el) {
       </aside>
     </div>`;
     $$('.bot', el).forEach(x => x.onclick = () => { prefs.bot = x.dataset.id; store.set('playPrefs', prefs); render(); if (innerWidth < 900) $('.pick', el).scrollIntoView({ behavior: 'smooth' }); });
-    const seg = (id, key, num) => $$(`#${id} button`, el).forEach(x => x.onclick = () => { prefs[key] = num ? +x.dataset.v : x.dataset.v; store.set('playPrefs', prefs); render(); });
-    seg('o-color', 'color'); seg('o-tc', 'tc', true); seg('o-coach', 'coach');
+    // colour and clock just move the highlight in place (no re-render, so nothing jumps); coach re-renders for its preview
+    const seg = (id, key, num, rerender) => $$(`#${id} button`, el).forEach(x => x.onclick = () => {
+      prefs[key] = num ? +x.dataset.v : x.dataset.v; store.set('playPrefs', prefs);
+      if (rerender) return render();
+      $$(`#${id} button`, el).forEach(y => { y.classList.toggle('on', y === x); y.setAttribute('aria-pressed', y === x); });
+    });
+    seg('o-color', 'color'); seg('o-tc', 'tc', true); seg('o-coach', 'coach', false, true);
     const tb = $('#o-tb', el); if (tb) tb.onchange = () => { prefs.takebacks = tb.checked; store.set('playPrefs', prefs); };
     $('#go', el).onclick = () => startGame(prefs);
   };

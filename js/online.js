@@ -10,8 +10,8 @@ const API = 'https://lichess.org';
 const TOKEN_URL = `${API}/account/oauth/token/create?scopes[]=board:play&scopes[]=challenge:write&description=Kingside`;
 const SEEKS = [[10, 0, 'Rapid'], [10, 5, 'Rapid'], [15, 10, 'Rapid'], [30, 0, 'Classical'], [30, 20, 'Classical']];
 const CHALLENGE_TC = [[1, 0], [3, 0], [3, 2], [5, 0], [5, 3], [10, 0], [15, 10], [30, 0]];
-const ME_LOOK = { bg: '#ff5b35', skin: '#e8b48f', hair: '#2a1d14', shirt: '#30281f', style: 'short', eyes: 'dot', mouth: 'smile' };
-const OPP_LOOK = { bg: '#4f8ff7', skin: '#d9b08c', hair: '#3a2a1e', shirt: '#2a2520', style: 'short', eyes: 'dot', mouth: 'flat' };
+const ME_LOOK = { bg: '#ff5b35' };
+const OPP_LOOK = { bg: '#4f8ff7' };
 const ONGOING = ['created', 'started'];
 
 // ---------- Lichess helpers ----------
@@ -83,7 +83,7 @@ export function mount(el) {
     catch (e) { if (!S.alive) return; if (/401|No such token|token/i.test(e.message)) { store.del('lichessToken'); S.token = ''; tokenScreen('Your saved token no longer works. Make a new one.'); } else el.innerHTML = `<div class="note err"><b>Couldn’t reach Lichess.</b> ${esc(e.message)}</div>`; return; }
     if (!S.alive) return;
     const pr = S.me.perfs || {}, r = k => pr[k]?.rating ? `${pr[k].rating}${pr[k].prov ? '?' : ''}` : '—';
-    const pref = store.get('onlinePrefs', { rated: false, seek: 0, ctc: 3, color: 'random' });
+    const pref = { rated: false, seek: 0, ctc: 3, color: 'random', ai: 1, ...store.get('onlinePrefs', {}) };
     el.innerHTML = `
     <div class="on-wrap">
       <div class="row" style="justify-content:space-between;align-items:flex-end;margin-bottom:8px">
@@ -108,6 +108,12 @@ export function mount(el) {
           <div class="opt"><span>Your colour</span><div class="seg" id="ccol">${[['random', 'Random'], ['white', 'White'], ['black', 'Black']].map(([v, t]) => `<button data-v="${v}" class="${pref.color === v ? 'on' : ''}">${t}</button>`).join('')}</div></div>
           <button class="btn" id="chal" style="width:100%">Send challenge</button>
         </div>
+        <div class="card">
+          <h3>Play the Lichess computer</h3>
+          <div class="opt"><span>Level</span><div class="seg" id="ailvl">${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `<button data-n="${n}" class="${pref.ai === n ? 'on' : ''}">${n}</button>`).join('')}</div></div>
+          <p class="mut small" style="margin:0 0 12px">Uses the time and colour from “Challenge a player”. Always casual.</p>
+          <button class="btn" id="ai" style="width:100%">Play the computer</button>
+        </div>
       </div>
       <div class="note" style="margin-top:20px"><b>Fair play.</b> The engine, hints and evaluation are switched off during online games. Review the game afterwards as much as you like.</div>
     </div>`;
@@ -115,6 +121,8 @@ export function mount(el) {
     $$('#seek button', el).forEach(b => b.onclick = () => { pref.seek = +b.dataset.n; savePref(); $$('#seek button', el).forEach(x => x.classList.toggle('on', x === b)); });
     $$('#ctc button', el).forEach(b => b.onclick = () => { pref.ctc = +b.dataset.n; savePref(); $$('#ctc button', el).forEach(x => x.classList.toggle('on', x === b)); });
     $$('#ccol button', el).forEach(b => b.onclick = () => { pref.color = b.dataset.v; savePref(); $$('#ccol button', el).forEach(x => x.classList.toggle('on', x === b)); });
+    $$('#ailvl button', el).forEach(b => b.onclick = () => { pref.ai = +b.dataset.n; savePref(); $$('#ailvl button', el).forEach(x => x.classList.toggle('on', x === b)); });
+    $('#ai', el).onclick = () => playAI(pref.ai, CHALLENGE_TC[pref.ctc], pref.color);
     $('#rated', el).onchange = e => { pref.rated = e.target.checked; savePref(); };
     $('#logout', el).onclick = () => { stopAll(); store.del('lichessToken'); S.token = ''; S.me = null; tokenScreen(); };
     $('#go', el).onclick = () => seek(SEEKS[pref.seek], pref.rated);
@@ -165,6 +173,13 @@ export function mount(el) {
       S.challengeId = j.challenge?.id || j.id;
       waiting(`Waiting for ${user} to accept · ${min}+${inc}`, async () => { try { await json(S.token, `/api/challenge/${S.challengeId}/cancel`, { method: 'POST' }); } catch { } S.challengeId = null; });
     } catch (e) { toast('Challenge failed: ' + esc(e.message)); }
+  }
+  async function playAI(level, [min, inc], color) {
+    try {
+      const j = await json(S.token, '/api/challenge/ai', { method: 'POST', form: { level, 'clock.limit': min * 60, 'clock.increment': inc, color, variant: 'standard' } });
+      const id = j.id || j.game?.id;
+      if (id && S.gameId !== id) playGame(id);
+    } catch (e) { toast('Couldn’t start a game with the computer: ' + esc(e.message)); }
   }
   function waiting(text, cancel) {
     $('#waiting', el)?.remove();
@@ -238,7 +253,7 @@ export function mount(el) {
       const top = board.o === 'w' ? 'b' : 'w';
       for (const [sel, c] of [['#ps-top', top], ['#ps-bot', board.o]]) {
         const p = c === 'w' ? G.white : G.black, mine = c === G.color;
-        $(sel, el).innerHTML = `<div class="who">${avatar(mine ? ME_LOOK : OPP_LOOK, 40)}<div><b>${esc(p?.name || p?.id || (p?.aiLevel ? `Lichess AI level ${p.aiLevel}` : 'Anonymous'))}</b> <span class="mut">${p?.rating ? `(${p.rating}${p.provisional ? '?' : ''})` : ''}</span>${p?.title ? ` <span class="chip">${esc(p.title)}</span>` : ''}</div></div>${G.clock ? `<div class="clock" data-clock="${c}"></div>` : ''}`;
+        $(sel, el).innerHTML = `<div class="who">${avatar({ ...(mine ? ME_LOOK : OPP_LOOK), name: p?.name || p?.id || '' }, 40)}<div><b>${esc(p?.name || p?.id || (p?.aiLevel ? `Lichess AI level ${p.aiLevel}` : 'Anonymous'))}</b> <span class="mut">${p?.rating ? `(${p.rating}${p.provisional ? '?' : ''})` : ''}</span>${p?.title ? ` <span class="chip">${esc(p.title)}</span>` : ''}</div></div>${G.clock ? `<div class="clock" data-clock="${c}"></div>` : ''}`;
       }
     }
     function clocks() {
@@ -264,7 +279,8 @@ export function mount(el) {
       const result = G.winner === 'white' ? '1-0' : G.winner === 'black' ? '0-1' : '1/2-1/2';
       const out = G.status === 'aborted' || G.status === 'noStart' ? null : !G.winner ? 'draw' : (G.winner === 'white') === (G.color === 'w') ? 'win' : 'loss';
       sound.end(out);
-      const wn = G.white?.name || 'White', bn = G.black?.name || 'Black';
+      const nm = (p, d) => p?.name || (p?.aiLevel ? `Lichess AI level ${p.aiLevel}` : d);
+      const wn = nm(G.white, 'White'), bn = nm(G.black, 'Black');
       if (out) {
         const pg = new Chess(); for (const m of G.moves) pg.move(m.san);
         pg.setHeader('Event', `Lichess ${G.rated ? 'rated' : 'casual'} ${G.speed}`); pg.setHeader('Site', `${API}/${id}`); pg.setHeader('White', wn); pg.setHeader('Black', bn); pg.setHeader('Result', result); pg.setHeader('Termination', reason);

@@ -113,6 +113,8 @@ export function mount(el) {
     const tok = S.tok;
     const G = S.G = { id, ch, chess: null, root: START, moves: [], fens: [], cache: new Map(), grades: [], acc: null, view: null, wc: null, bc: null, at: 0, info: null, status: 'started', winner: null, ended: false, busy: false, job: null, lastMsg: 0, raf: 0 };
     const label = ch ? CHANNELS.find(c => c[0] === ch)?.[1] : null;
+    // the engine is off by default while watching: you came to see how they play, not Stockfish
+    const engOn = () => !!store.get('watchEngine', false);
     el.innerHTML = `
     <div class="game wt">
       <div class="bcol">
@@ -127,7 +129,7 @@ export function mount(el) {
           <div id="g-banner" class="pz-msg go" style="margin-top:10px" hidden></div>
         </div></div>
         <div class="panel">
-          <div class="panel-hd"><label class="toggle" style="min-height:0;gap:10px"><input type="checkbox" id="arrow" ${store.get('watchArrow', true) ? 'checked' : ''}><span>Best-move arrow</span></label><span class="mut small" id="depth"></span></div>
+          <div class="panel-hd wt-eng"><label class="toggle"><input type="checkbox" id="eng" ${engOn() ? 'checked' : ''}><span>Engine</span></label><label class="toggle sub"><input type="checkbox" id="arrow" ${store.get('watchArrow', true) ? 'checked' : ''}><span>Arrows</span></label><span class="mut small" id="depth"></span></div>
           <div class="lines" id="lines"><p class="mut small" style="padding:12px 16px;margin:0">Waiting for the first position…</p></div>
         </div>
         <div class="panel">
@@ -179,6 +181,7 @@ export function mount(el) {
 
     // ----- engine: newest/viewed position first, then backfill the rest for grades, then go deeper on the viewed one -----
     function pump() {
+      if (!engOn()) return;
       if (G.busy || S.G !== G || !S.alive || !G.fens.length) return;
       const v = vi(), last = n();
       let i = null, deep = false;
@@ -220,14 +223,15 @@ export function mount(el) {
     function draw() {
       if (!G.fens.length) return;
       const idx = vi(), fen = G.fens[idx], c = new Chess(fen), last = idx ? G.moves[idx - 1] : null;
-      const cls = idx ? G.grades[idx - 1] : null, p = posAt(idx);
+      const on = engOn(), cls = on && idx ? G.grades[idx - 1] : null, p = on ? posAt(idx) : null;
       const lines = p ? (p.deep || p.lines) : [];
       board.set({ fen, last: last ? [last.from, last.to] : null, check: kingSq(c), movable: null, dests: new Map(), badge: cls ? { sq: last.to, cls } : null, arrows: arrowsFor(lines) });
+      engineUI();
       if (p) showLines(fen, lines, p.deep ? p.deepD : p.depth, p);
       // moves
       const first = +G.root.split(' ')[5] || 1, blackFirst = G.root.split(' ')[1] === 'b';
       let h = blackFirst && G.moves.length ? `<div class="n">${first}.</div><div></div>` : '';
-      G.moves.forEach((m, i) => { const k = i + (blackFirst ? 1 : 0); if (k % 2 === 0) h += `<div class="n">${first + Math.floor(k / 2)}.</div>`; h += `<div class="m ${i + 1 === idx ? 'cur' : ''}" data-i="${i + 1}">${G.grades[i] ? clsIcon(G.grades[i]) : ''}${esc(m.san)}</div>`; });
+      G.moves.forEach((m, i) => { const k = i + (blackFirst ? 1 : 0); if (k % 2 === 0) h += `<div class="n">${first + Math.floor(k / 2)}.</div>`; h += `<div class="m ${i + 1 === idx ? 'cur' : ''}" data-i="${i + 1}">${on && G.grades[i] ? clsIcon(G.grades[i]) : ''}${esc(m.san)}</div>`; });
       const mv = $('#moves', el); mv.innerHTML = h;
       $$('.m', mv).forEach(x => x.onclick = () => nav(+x.dataset.i));
       if (G.view == null) mv.scrollTop = mv.scrollHeight; else $('.m.cur', mv)?.scrollIntoView({ block: 'nearest' });
@@ -236,16 +240,27 @@ export function mount(el) {
       $('#opening', el).innerHTML = op ? `<b>${esc(op.eco)}</b> ${esc(op.name)}` : idx ? '&nbsp;' : 'Starting position';
       // grading progress
       let done = 0; for (let i = 0; i < G.fens.length; i++) if (posAt(i)) done++;
-      $('#grading', el).textContent = done < G.fens.length ? `Stockfish is grading moves… ${done}/${G.fens.length} positions` : G.moves.length ? 'Every move graded.' : '';
+      $('#grading', el).textContent = !on ? '' : done < G.fens.length ? `Stockfish is grading moves… ${done}/${G.fens.length} positions` : G.moves.length ? 'Every move graded.' : '';
       $('#g-live', el).hidden = G.ended;
       strips(); clocks();
     }
+    /** engine off: neutral, dimmed eval bar and no lines; on: the arrows switch comes back */
+    function engineUI() {
+      const on = engOn();
+      $('#evb', el)?.classList.toggle('off', !on);
+      const ar = $('#arrow', el); if (ar) ar.disabled = !on;
+      if (on) return;
+      eb.set(50, '', board.o === 'b');
+      $('#depth', el).textContent = '';
+      const box = $('#lines', el);
+      if (box && !box.querySelector('.wt-off')) box.innerHTML = `<p class="mut small wt-off">Engine is off, so it’s just the game. Turn it on for the eval bar, best lines and move grades.</p>`;
+    }
     function arrowsFor(lines) {
-      if (!store.get('watchArrow', true) || !lines?.length) return [];
+      if (!engOn() || !store.get('watchArrow', true) || !lines?.length) return [];
       return lines.slice(0, 2).map((l, i) => ({ from: l.move.slice(0, 2), to: l.move.slice(2, 4), c: i ? 'b' : 'g', op: i ? 0.4 : 0.8, w: i ? 12 : 18 }));
     }
     function showLines(fen, lines, d, p) {
-      const box = $('#lines', el); if (!box) return;
+      const box = $('#lines', el); if (!box || !engOn()) return;
       if (p?.final) {
         eb.set(p.win, p.win === 50 ? '½' : '#', board.o === 'b');
         box.innerHTML = `<p class="mut small" style="padding:12px 16px;margin:0">${p.win === 50 ? 'Draw.' : 'Checkmate.'}</p>`; $('#depth', el).textContent = ''; return;
@@ -260,8 +275,8 @@ export function mount(el) {
       const pl = G.info?.players; if (!pl) return;
       const top = board.o === 'w' ? 'b' : 'w';
       for (const [sel, c] of [['#ps-top', top], ['#ps-bot', board.o]]) {
-        const p = c === 'w' ? pl.white : pl.black, acc = G.acc?.[c];
-        $(sel, el).innerHTML = `<div class="who"><span class="wt-side ${c}"></span><div><b>${p?.user?.title ? `<span class="ttl">${esc(p.user.title)}</span> ` : ''}${esc(pname(p))}</b> <span class="mut">${p?.rating ? `(${p.rating})` : ''}</span>${acc != null ? `<span class="mut small" style="display:block">${Math.round(acc)}% accuracy so far</span>` : ''}</div></div>${G.wc != null ? `<div class="clock" data-clock="${c}"></div>` : ''}`;
+        const p = c === 'w' ? pl.white : pl.black, acc = engOn() ? G.acc?.[c] : null;
+        $(sel, el).innerHTML = `<div class="who"><span class="wt-side ${c}"></span><div><b>${p?.user?.title ? `<span class="ttl">${esc(p.user.title)}</span> ` : ''}${esc(pname(p))}</b> <span class="mut">${p?.rating ? `(${p.rating})` : ''}</span><span class="mut small" style="display:block">${acc != null ? `${Math.round(acc)}% accuracy so far` : '&nbsp;'}</span></div></div>${G.wc != null ? `<div class="clock" data-clock="${c}"></div>` : ''}`;
       }
     }
     function clocks() {
@@ -327,6 +342,13 @@ export function mount(el) {
     $('#n-first', el).onclick = () => nav(0); $('#n-prev', el).onclick = () => nav(vi() - 1); $('#n-next', el).onclick = () => nav(vi() + 1); $('#n-last', el).onclick = () => nav(n());
     $('#flip', el).onclick = () => { board.flip(); draw(); };
     $('#arrow', el).onchange = e => { store.set('watchArrow', e.target.checked); draw(); };
+    $('#eng', el).onchange = e => {
+      store.set('watchEngine', e.target.checked);
+      if (e.target.checked) { const box = $('#lines', el); if (box) box.innerHTML = `<p class="mut small" style="padding:12px 16px;margin:0">Stockfish is thinking…</p>`; }
+      else if (G.busy) engine('think').stop();
+      draw(); pump();
+    };
+    engineUI();
     $('#review', el).onclick = review;
     $('#back', el).onclick = () => lobby();
     const fol = $('#follow', el); if (fol) fol.onchange = e => { if (e.target.checked) openTV(ch); else { stopTV(); $('#g-banner', el).hidden = true; } };

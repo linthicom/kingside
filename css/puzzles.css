@@ -1,0 +1,111 @@
+/* puzzles: owned by its feature; loaded after style.css so it can override it.
+   Every block on this screen has a fixed size, so switching tabs or puzzles never moves anything. */
+
+.game.pz{grid-template-columns:minmax(0,1fr) minmax(320px,400px)}
+.pz-side{gap:10px}
+
+/* ---- mode tabs: segmented bar with a sliding indicator ---- */
+.pz-tabs{position:relative;display:flex;height:46px;padding:4px;border-radius:12px;background:var(--s1);box-shadow:var(--lift)}
+.pz-tabs button{position:relative;z-index:1;flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:0;height:38px;padding:0 4px;border:0;border-radius:9px;background:transparent;color:var(--mut);font:600 13px/1 Inter,sans-serif;white-space:nowrap;cursor:pointer;transition:color .15s}
+.pz-tabs button:hover{color:var(--ink)}
+.pz-tabs button.on{color:var(--ink)}
+.pz-tabs button:focus-visible{outline:2px solid var(--acc2);outline-offset:-2px}
+.pz-ind{position:absolute;z-index:0;top:4px;left:0;height:38px;width:0;border-radius:9px;background:var(--s3);box-shadow:inset 0 -2px 0 var(--acc),var(--lift);pointer-events:none}
+.pz-tabs.ready .pz-ind{transition:transform .2s cubic-bezier(.3,.7,.25,1),width .2s cubic-bezier(.3,.7,.25,1)}
+.pz-count{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--acc);color:#fff;font:700 11px/1 Inter,sans-serif}
+.pz-count:empty{display:none}
+
+/* ---- info card: same slots in every mode ---- */
+.pz-card{height:262px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.pz-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;height:30px;flex:none}
+.pz-title{font:600 16px/1 var(--serif);letter-spacing:-.01em}
+.pz-hd-r{font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pz-back{display:inline-flex;align-items:center;gap:6px;min-width:0;height:30px;margin-left:-8px;padding:0 10px 0 6px;border:0;border-radius:8px;background:transparent;color:var(--ink);font:600 15px/1 Inter,sans-serif;cursor:pointer;transition:background .12s}
+.pz-crumb{display:flex;align-items:center;gap:4px;min-width:0}
+.pz-crumb>b{font:600 15px/1 Inter,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pz-crumb>b::before{content:"/";margin-right:8px;color:var(--dim);font-weight:400}
+.pz-back span{color:var(--mut);font-weight:500;font-size:14px;white-space:nowrap}
+.pz-back:hover span{color:var(--ink)}
+.pz-back svg{flex:none;color:var(--acc)}
+.pz-back:hover{background:var(--s2)}
+.pz-bar{display:block;flex:none;height:4px;border-radius:2px;background:var(--s3);overflow:hidden}
+.pz-bar.off{visibility:hidden}
+.pz-bar i{display:block;height:100%;background:var(--acc);transition:width .25s}
+.pz-rate{display:flex;align-items:center;justify-content:space-between;gap:12px;height:58px;flex:none}
+.pz-rnum{display:flex;align-items:baseline;white-space:nowrap}
+.pz-rnum b{font:800 50px/1 var(--serif);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.pz-rnum b.low{color:var(--bad)}
+.pz-rnum>i{font:800 30px/1 var(--serif);font-style:normal;color:var(--mut);margin-left:2px}
+.pz-rnum>i.off{visibility:hidden}
+.pz-d{display:inline-block;min-width:48px;margin-left:10px;padding:4px 7px;border-radius:7px;font:700 14px/1 Inter,sans-serif;text-align:center;font-variant-numeric:tabular-nums;align-self:center}
+.pz-d.up{background:color-mix(in srgb,var(--good) 20%,transparent);color:#a9d986}
+.pz-d.down{background:color-mix(in srgb,var(--bad) 20%,transparent);color:#ffa49c}
+.pz-d.off{visibility:hidden}
+.pz-rside{display:grid;gap:3px;justify-items:end;font-size:13px;color:var(--mut);white-space:nowrap}
+.pz-rside b{color:var(--ink);font-variant-numeric:tabular-nums}
+.pz-rside em{font-style:normal;color:var(--dim)}
+.pz-score b{font:800 40px/1 var(--serif)}
+.pz-sub{flex:none;height:20px;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pz-spark{display:block;flex:none;width:100%;height:64px;margin-top:auto}
+.pz-spark.empty{display:grid;place-items:center;border:1px dashed var(--line);border-radius:10px;font-size:13px;color:var(--dim);text-align:center;padding:0 12px}
+.pz-mist{display:grid;gap:10px;font-size:14px;line-height:1.45;align-content:start}
+.pz-mist b{color:var(--ink)}
+.pz-tag{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--s3);font-size:12px;font-weight:600;color:var(--mut);text-transform:capitalize}
+.pz-card .strikes{flex:none;height:22px}
+.pz-card .rushbar{flex:none;height:58px;overflow:hidden;align-content:flex-start}
+
+/* ---- status line: two fixed lines ---- */
+.pz-side .pz-msg{height:64px;flex:none;display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:3px;padding:0 16px;border-radius:12px;font-weight:400}
+.pz-msg>b{display:flex;align-items:center;font:700 15px/1.25 Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pz-msg>span{font-size:13px;line-height:1.3;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pz-msg>span:empty{display:none}
+.pz-msg .pz-d{padding:3px 6px;font-size:13px;min-width:0}
+.pz-msg.go{background:var(--s1);color:var(--ink)}
+.pz-msg.ok{background:color-mix(in srgb,var(--good) 15%,var(--s1));color:#c4e6a8}
+.pz-msg.ok>span{color:#9fbf86}
+.pz-msg.no{background:color-mix(in srgb,var(--bad) 14%,var(--s1));color:#ffb4ad}
+.pz-msg.no>span{color:#d0938d}
+
+/* ---- buttons and difficulty ---- */
+.pz-btns{display:flex;gap:8px;height:44px;flex:none}
+.pz-btns .btn{flex:1 1 0;min-width:0;padding:0 10px}
+.pz-diffrow{display:flex;align-items:center;gap:10px;height:40px;flex:none}
+.pz-diffrow.off{visibility:hidden}
+.pz-diffrow>span{font:600 11px/1 Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.pz-diffrow .seg{flex:1;flex-wrap:nowrap;padding:3px}
+.pz-diffrow .seg button{flex:1 1 0;min-width:0;min-height:30px;padding:0 4px;font-size:12px}
+
+/* ---- board stage with the collection grid laid over it ---- */
+.pz-stage{position:relative;flex:1;min-width:0}
+.pz-coll{position:absolute;inset:0;z-index:10;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:22px 20px;border-radius:6px;background:var(--s1);box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.pz-coll[hidden]{display:none}
+.pz-coll{scrollbar-width:thin;scrollbar-color:var(--s3) transparent}
+.pz-coll-hd h2{font-size:28px;margin:0 0 4px}
+.pz-coll-hd p{margin:0 0 16px;font-size:14px;color:var(--mut)}
+.pz-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px}
+.pz-tile{display:grid;grid-template-rows:auto auto 1fr auto;gap:3px;height:112px;padding:12px 14px;border:0;border-radius:12px;background:var(--s2);box-shadow:var(--lift);color:var(--ink);text-align:left;font:inherit;cursor:pointer;transition:background .12s,box-shadow .12s}
+.pz-tile:hover{background:var(--s3);box-shadow:inset 0 0 0 1px var(--acc)}
+.pz-tile.last{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc) 45%,transparent)}
+.pz-tile-n{font:600 15px/1.2 Inter,sans-serif}
+.pz-tile-d{font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pz-tile-meta{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
+.pz-rate-pct{font-weight:600}
+.pz-rate-pct.good{color:var(--good)}.pz-rate-pct.mid{color:var(--acc2)}.pz-rate-pct.bad{color:var(--bad)}
+.pz-tile .pz-bar{margin-top:6px}
+
+@media(max-width:900px){
+  .game.pz{grid-template-columns:minmax(0,1fr)}
+  .pz-coll{padding:16px 14px}
+  .pz-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+}
+@media(max-width:480px){
+  .pz-tabs button{font-size:12px;padding:0 2px}
+  .pz-count{min-width:16px;height:16px;padding:0 4px}
+}
+/* room for a two-line "why" under the verdict (Play on explains each move); still a fixed height */
+.pz-side .pz-msg{height:84px}
+.pz-msg>span{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+/* every tab the same width, so the highlight keeps one size and only slides */
+.pz-tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+.pz-tabs button{flex:none;overflow:hidden;text-overflow:ellipsis}
+.pz-tabs.ready .pz-ind{transition:transform .2s cubic-bezier(.3,.7,.25,1)}

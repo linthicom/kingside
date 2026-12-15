@@ -77,7 +77,6 @@ export function mount(el) {
     $('#opening', el).innerHTML = op ? `<b>${esc(op.eco)}</b> ${esc(op.name)}` : S.idx ? '&nbsp;' : 'Starting position';
     const bk = S.root === START ? bookMoves(c) : [];
     $('#book', el).innerHTML = bk.length ? bk.slice(0, 8).map(b => `<button class="chip" data-san="${esc(b.san)}" title="${esc(b.name ? b.name.name : 'Book move')}">${esc(b.san)}</button>`).join('') : '';
-    $('#book', el).style.display = bk.length ? '' : 'none';
     $$('#book .chip', el).forEach(x => x.onclick = () => play(x.dataset.san));
     store.set('analysis', { root: S.root, line: S.line, idx: S.idx });
     think(c);
@@ -90,13 +89,14 @@ export function mount(el) {
     if (c.isGameOver()) { eb.set(c.isCheckmate() ? (c.turn() === 'w' ? 0 : 100) : 50, c.isCheckmate() ? '#' : '½', board.o === 'b'); $('#lines', el).innerHTML = `<p class="mut small" style="padding:12px 16px;margin:0">${c.isCheckmate() ? 'Checkmate.' : 'Draw.'}</p>`; $('#depth', el).textContent = ''; return; }
     if (!S.on) { $('#lines', el).innerHTML = '<p class="mut small" style="padding:12px 16px;margin:0">Engine is off.</p>'; $('#depth', el).textContent = ''; return; }
     const fen = c.fen();
-    $('#lines', el).innerHTML = '<p class="mut small" style="padding:12px 16px;margin:0">Thinking…</p>';
+    const ls = $('#lines', el); if ($('.ln', ls)) ls.classList.add('stale'); else ls.innerHTML = '<p class="mut small" style="padding:12px 16px;margin:0">Thinking…</p>';
     eng.analyse(fen, { depth: 24, multipv: 3, onInfo: (lines, d) => { if (tok !== S.tok) return; S.lines = lines; S.depth = d; if (!S.raf) S.raf = requestAnimationFrame(() => { S.raf = 0; if (tok === S.tok && S.alive) drawLines(fen); }); } });
   }
   function drawLines(fen) {
     const L = S.lines.filter(Boolean).slice(0, 3); if (!L.length) return;
     $('#depth', el).textContent = `depth ${S.depth}`;
     eb.set(winPct(scoreW(L[0])), evalLabel(L[0]), board.o === 'b');
+    $('#lines', el).classList.remove('stale');
     $('#lines', el).innerHTML = L.map((l, i) => {
       const sans = pvSan(fen, l.pv, 12); const neg = scoreW(l) < 0;
       return `<div class="ln" data-i="${i}"><span class="ev ${neg ? 'neg' : ''}">${esc(evalLabel(l))}</span><span class="pv"><b>${esc(sans[0] || '')}</b> ${esc(sans.slice(1).join(' '))}</span></div>`;

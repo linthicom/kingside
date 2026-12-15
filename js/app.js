@@ -1,6 +1,21 @@
 // App shell: router, home dashboard, boot.
-import { $, $$, esc, store, avatar, applySettings, fmtDate, loadArt, charCard } from './util.js';
+import { $, $$, esc, store, avatar, applySettings, fmtDate, loadArt, charCard, settings } from './util.js';
 import { P, renderLevel, level, title, xpFor, streakNow, ACH } from './progress.js';
+
+// site accent colour (picked on the profile page); applied as soon as this module runs
+export const ACCENTS = [
+  { id: 'orange', name: 'Orange', hex: '#ff5b35', rgb: '255 91 53' },
+  { id: 'red', name: 'Red', hex: '#e5484d', rgb: '229 72 77' },
+  { id: 'rose', name: 'Rose', hex: '#e0577f', rgb: '224 87 127' },
+  { id: 'green', name: 'Green', hex: '#4c9a52', rgb: '76 154 82' },
+  { id: 'teal', name: 'Teal', hex: '#139a8c', rgb: '19 154 140' },
+  { id: 'blue', name: 'Blue', hex: '#3d7fe0', rgb: '61 127 224' },
+];
+export function applyAccent(id = settings.accent) {
+  const a = ACCENTS.find(x => x.id === id) || ACCENTS[0], r = document.documentElement.style;
+  r.setProperty('--acc', a.hex); r.setProperty('--acc-rgb', a.rgb);
+}
+applyAccent(); applySettings();
 
 export const app = { game: store.get('game', null), reviewId: null, route };
 
@@ -14,18 +29,19 @@ const ROUTES = {
   online: async el => (await import('./online.js')).mount(el),
   watch: async el => (await import('./watch.js')).mount(el),
   profile: async el => (await import('./profile.js')).mount(el),
+  u: async (el, arg) => (await import('./profile.js')).mountCard(el, arg),
 };
 let cleanup = null, current = null;
 async function route() {
-  const name = (location.hash.slice(1) || 'home');
+  const [name, ...rest] = (location.hash.slice(1) || 'home').split('/'), arg = rest.join('/');
   const r = ROUTES[name] ? name : 'home';
   if (cleanup) { try { cleanup(); } catch { } cleanup = null; }
   if (current === 'game' || r !== 'game') { try { (await import('./play.js')).cleanupGame(); } catch { } }
   current = r;
-  $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.r === r || (r === 'game' && a.dataset.r === 'play')));
+  $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.r === r || (r === 'game' && a.dataset.r === 'play') || (r === 'u' && a.dataset.r === 'profile')));
   const el = $('#view'); el.innerHTML = '';
   window.scrollTo(0, 0);
-  try { const c = await ROUTES[r](el); if (typeof c === 'function') cleanup = c; }
+  try { const c = await ROUTES[r](el, arg); if (typeof c === 'function') cleanup = c; }
   catch (e) { console.error(e); el.innerHTML = `<div class="note err"><b>Something went wrong loading this page.</b> ${esc(e.message)}</div>`; }
 }
 export function setCleanup(fn) { cleanup = fn; }
@@ -48,7 +64,7 @@ async function mountHome(el) {
       <div class="stats">
         <div class="stat"><b>${lvl}</b><span>${esc(title(lvl))}</span><div class="xpbar"><i style="width:${Math.round((P.xp - a) / (b - a) * 100)}%"></i></div></div>
         <div class="stat"><b>${streakNow()}</b><span>Day streak</span></div>
-        <div class="stat"><b>${Math.round(P.puzzle.rating)}</b><span>Puzzle rating</span></div>
+        <div class="stat"><b>${Math.round(P.puzzle.rating)}${(P.puzzle.rd ?? 0) > 110 ? "?" : ""}</b><span>Puzzle rating</span></div>
         <div class="stat"><b>${Object.keys(P.botWins).length}<span style="font-size:18px;color:var(--dim)">/${BOTS.length}</span></b><span>Beaten</span></div>
       </div>
     </div>

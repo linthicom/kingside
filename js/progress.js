@@ -1,10 +1,20 @@
 // Gamification: XP, levels, daily streak, achievements, history. Everything lives in this browser.
 import { store, today, dayNumber, toast, esc } from './util.js';
 
-const DEF = { xp: 0, streak: { last: null, count: 0, best: 0 }, ach: {}, botWins: {}, games: [], puzzle: { rating: 1000, solved: 0, seen: [], streak: 0, bestStreak: 0, rushBest: 0, daily: null, won: [], hist: [], th: {} }, reviews: 0, mistakes: [] };
+const DEF = { xp: 0, streak: { last: null, count: 0, best: 0 }, ach: {}, botWins: {}, games: [], puzzle: { rating: 1000, rd: 350, vol: 0.06, nb: 0, solved: 0, seen: [], streak: 0, bestStreak: 0, rushBest: 0, daily: null, won: [], hist: [], th: {} }, reviews: 0, mistakes: [] };
 export const P = Object.assign(structuredClone(DEF), store.get('progress', {}));
 for (const k of Object.keys(DEF)) if (P[k] == null) P[k] = structuredClone(DEF[k]);
-P.puzzle = Object.assign(structuredClone(DEF.puzzle), P.puzzle);
+{ // puzzle rating is Glicko-2 (rating, deviation, volatility); older saves only had an Elo number
+  const old = P.puzzle || {}, n = Array.isArray(old.hist) ? old.hist.length : 0;
+  P.puzzle = Object.assign(structuredClone(DEF.puzzle), old);
+  const pz = P.puzzle;
+  if (!Number.isFinite(old.rating)) Object.assign(pz, { rating: 1000, rd: 350, nb: 0 });
+  else {
+    if (!Number.isFinite(old.rd)) pz.rd = Math.max(80, 350 - 12 * n);
+    if (!Number.isFinite(old.nb)) pz.nb = n;
+  }
+  if (!Number.isFinite(old.vol)) pz.vol = 0.06;
+}
 export const save = () => { store.set('progress', P); renderLevel(); };
 
 export const TITLES = [[1, 'Pawn'], [3, 'Knight'], [6, 'Bishop'], [10, 'Rook'], [15, 'Queen'], [21, 'King'], [30, 'Grandmaster']];
@@ -65,3 +75,20 @@ export function renderLevel() {
   el.innerHTML = `<span>${title(l)}${st ? ` · <span class="fire">${st}-day streak</span>` : ''}</span><span class="ring" style="--p:${pct}"><b>${l}</b></span>`;
   el.title = `Level ${l} · ${P.xp - a}/${b - a} XP to next level`;
 }
+
+// ---------- profile identity and friends (used by profile.js) ----------
+// P.profile = {name, code, lichess, since}; P.friends = [{code, name, alias, added, updated, card}]
+const CODE_ABC = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'; // no 0/O, 1/I/L
+export const CODE_RE = /^KS-[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{2}$/;
+function newCode() {
+  const r = new Uint32Array(6); crypto.getRandomValues(r);
+  const s = [...r].map(n => CODE_ABC[n % CODE_ABC.length]).join('');
+  return `KS-${s.slice(0, 4)}-${s.slice(4)}`;
+}
+/** the profile code is made once and kept; also run after restoring a backup */
+export function ensureProfile() {
+  P.profile = Object.assign({ name: '', code: '', lichess: '', since: Date.now() }, P.profile);
+  if (!Array.isArray(P.friends)) P.friends = [];
+  if (!CODE_RE.test(P.profile.code)) { P.profile.code = newCode(); store.set('progress', P); }
+}
+ensureProfile();
