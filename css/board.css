@@ -6,3 +6,18 @@
 .board svg.shapes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
 .board svg.shapes.lo{z-index:1}
 .board svg.shapes,.board svg.shapes *{transition:none!important;animation:none!important}
+
+/* player banners above and below the board: picture, name, captured pieces and clock on one card.
+   Fixed height so nothing moves as pieces get captured; the side to move gets an accent edge. */
+.pstrip{box-sizing:border-box;height:60px;padding:0 8px 0 10px;border-radius:10px;background:var(--s2);box-shadow:inset 0 0 0 1px var(--line);transition:box-shadow .15s}
+.pstrip:has(.clock.on){box-shadow:inset 3px 0 0 var(--acc),inset 0 0 0 1px var(--line)}
+.pstrip .who{min-width:0;height:100%}
+.pstrip .who>div{min-width:0;display:flex;flex-direction:column;justify-content:center;gap:3px}
+.pstrip .who b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pstrip .av{flex:none}
+/* captured pieces sit on a light tray so black pieces show up against the dark site */
+.pstrip .caps{min-height:22px;flex-wrap:nowrap;overflow:hidden}
+.pstrip .caps:has(.pi){align-self:flex-start;padding:1px 8px 1px 4px;border-radius:6px;background:#e8dfcf;color:#3a2f24;font-weight:700}
+.pstrip .caps .pi{width:20px;height:20px;margin-right:-6px}
+.pstrip .caps .pi+span:not(.pi){margin-left:12px!important}
+.pstrip .clock{flex:none;padding:8px 12px;font-size:21px}
