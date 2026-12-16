@@ -174,9 +174,9 @@ export function mountGame(el) {
     for (const t in VALS) mat += (counts.b[t] - counts.w[t]) * VALS[t];
     for (const c of ['w', 'b']) {
       const opp = c === 'w' ? 'b' : 'w'; let s = '';
-      for (const t of ['q', 'r', 'b', 'n', 'p']) for (let k = 0; k < Math.max(0, counts[opp][t]); k++) s += `<span class="pi ${opp}${t.toUpperCase()}"></span>`;
+      for (const t of ['q', 'r', 'b', 'n', 'p']) { const n = Math.max(0, counts[opp][t]); if (n) s += `<span class="cg">${`<span class="pi ${opp}${t.toUpperCase()}"></span>`.repeat(n)}</span>`; }
       const adv = c === 'w' ? mat : -mat;
-      $(`[data-caps="${c}"]`, el).innerHTML = s + (adv > 0 ? `<span style="margin-left:10px">+${adv}</span>` : '');
+      $(`[data-caps="${c}"]`, el).innerHTML = s + (adv > 0 ? `<span class="adv">+${adv}</span>` : '');
     }
     const op = openingOf(hist.map((_, i) => { const c = new Chess(); for (let k = 0; k <= i; k++) c.move(hist[k].san); return c.fen(); }).slice(0, 24));
     $('#opening', el).innerHTML = op ? `<b>${esc(op.eco)}</b> ${esc(op.name)}` : hist.length ? '&nbsp;' : 'Starting position';

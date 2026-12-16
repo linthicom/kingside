@@ -315,7 +315,16 @@ export async function botMove(eng, chess, bot) {
   });
   // squeezing: fewer replies for the opponent than the other candidates leave
   if (bot.style.restrict) { const avg = cands.reduce((a, c) => a + c.mob, 0) / cands.length; for (const c of cands) c.b += (avg - c.mob) * bot.style.restrict; }
-  const best = Math.max(...cands.map(c => c.s)), tol = tolerance(bot.rating);
+  // Converting a won position: the style bonus and the softmax pick make sense when the game is
+  // balanced, but with a big lead every move scores "winning", so the bot wandered and never mated.
+  // Take a found mate (shortest first), and when far ahead play the engine's move from a deeper search.
+  const top = cands.reduce((a, c) => c.s > a.s ? c : a, cands[0]);
+  if (top.s >= 2000 && (bot.rating >= 600 || Math.random() < 0.8)) return { uci: top.uci, lines: r.lines, evalW: scoreW(r.lines[0]) };
+  if (top.s >= 600) {
+    const deep = P.depth < 14 ? await eng.analyse(chess.fen(), { depth: 14 }) : r;
+    return { uci: deep.best || top.uci, lines: r.lines, evalW: scoreW((deep.lines[0] || r.lines[0])) };
+  }
+  const best = top.s, tol = tolerance(bot.rating);
   for (const c of cands) c.b = c.s >= best - tol ? c.b * (0.35 + strength) : Math.min(0, c.b);
   let choice;
   if (P.rnd && Math.random() < P.rnd) choice = pick(cands);

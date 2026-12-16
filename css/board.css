@@ -21,3 +21,11 @@
 .pstrip .caps .pi{width:20px;height:20px;margin-right:-6px}
 .pstrip .caps .pi+span:not(.pi){margin-left:12px!important}
 .pstrip .clock{flex:none;padding:8px 12px;font-size:21px}
+/* captured pieces: grouped by type like the big sites; the tray is light behind black pieces and
+   dark behind white ones, so both stand out */
+.pstrip .caps .cg{display:inline-flex;margin-right:6px}
+.pstrip .caps .cg:last-of-type{margin-right:0}
+.pstrip .caps .pi{width:18px;height:18px;margin-right:-7px}
+.pstrip .caps .cg .pi:last-child{margin-right:0}
+.pstrip .caps .adv{margin-left:8px}
+.pstrip .caps:has(.pi[class*=" w"]){background:#75695c;color:#f3efe8;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}

@@ -454,3 +454,7 @@ html{scrollbar-gutter:stable}
 .board.dragging,.board.dragging .sq{cursor:grabbing}
 .sq.nope{animation:nope .45s ease-out}
 @keyframes nope{0%,100%{transform:none}20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+/* the top bar never shrinks: body is a flex column, and a tall page used to squeeze it from 64px to 39px */
+.top{flex:none;height:64px;box-sizing:border-box}
+body{height:auto;min-height:100%}
+main{flex:1 0 auto}
