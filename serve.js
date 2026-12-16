@@ -1,5 +1,6 @@
 // Zero-dependency static server for Kingside. Usage: node serve.js [port]
 const http = require('http');
+const net = require('net');
 const fs = require('fs');
 const path = require('path');
 
@@ -17,7 +18,22 @@ function sendFile(res, file, st) {
   fs.createReadStream(file).pipe(res);
 }
 
-http.createServer((req, res) => {
+// /api/* goes to the API Worker running under `npx wrangler dev` in server/ (port 8797), as it would on the site
+const API_PORT = +process.env.API_PORT || 8797;
+function proxyApi(req, res) {
+  const headers = { ...req.headers, host: '127.0.0.1:' + API_PORT };
+  delete headers.origin; // the Worker's dev origin differs; the site itself always sends its own
+  const up = http.request({ host: '127.0.0.1', port: API_PORT, method: req.method, path: '/kingside' + req.url, headers }, r => {
+    const h = { ...r.headers };
+    if (h['set-cookie']) h['set-cookie'] = h['set-cookie'].map(c => c.replace('Path=/kingside/api', 'Path=/api'));
+    res.writeHead(r.statusCode, h); r.pipe(res);
+  });
+  up.on('error', () => { if (!res.headersSent) res.writeHead(502, { 'Content-Type': 'application/json' }); res.end('{"error":"The API is not running (cd server && npx wrangler dev)"}'); });
+  req.pipe(up);
+}
+
+const server = http.createServer((req, res) => {
+  if (req.url.startsWith('/api/')) return proxyApi(req, res);
   let p;
   try { p = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400).end(); return; }
   const target = path.join(ROOT, p);
@@ -40,4 +56,19 @@ http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' })
       .end(items.map(n => `<a href="${encodeURI(n)}">${n}</a>`).join('\n'));
   });
-}).listen(PORT, '127.0.0.1', () => console.log(`Kingside running at http://localhost:${PORT}  (Ctrl+C to stop)`));
+});
+server.on('upgrade', (req, sock, head) => {
+  if (!req.url.startsWith('/api/')) return sock.destroy();
+  const up = net.connect(API_PORT, '127.0.0.1', () => {
+    let h = `${req.method} /kingside${req.url} HTTP/1.1\r\n`;
+    for (let i = 0; i < req.rawHeaders.length; i += 2) {
+      let [k, v] = [req.rawHeaders[i], req.rawHeaders[i + 1]];
+      if (/^origin$/i.test(k)) continue;
+      if (/^host$/i.test(k)) v = '127.0.0.1:' + API_PORT;
+      h += `${k}: ${v}\r\n`;
+    }
+    up.write(h + '\r\n'); up.write(head); sock.pipe(up).pipe(sock);
+  });
+  up.on('error', () => sock.destroy()); sock.on('error', () => up.destroy());
+});
+server.listen(PORT, '127.0.0.1', () => console.log(`Kingside running at http://localhost:${PORT}  (Ctrl+C to stop)`));

@@ -1,0 +1,29 @@
+# Kingside API Worker. Deploy from this folder:  npx wrangler@4 deploy
+name = "kingside-api"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+
+routes = [{ pattern = "wunderwerke.us/kingside/api/*", zone_name = "wunderwerke.us" }]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "kingside"
+database_id = "f93f5a73-8b50-4094-a0a0-e605e083d4a5"
+
+[[durable_objects.bindings]]
+name = "ROOM"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]
+
+[observability]
+enabled = true
+
+# "Continue with Google" turns on once both are set:
+#   GOOGLE_CLIENT_ID below (public), and the secret with:  npx wrangler@4 secret put GOOGLE_CLIENT_SECRET
+[vars]
+GOOGLE_CLIENT_ID = ""
