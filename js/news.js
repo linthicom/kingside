@@ -2,6 +2,10 @@
 import { esc, store } from './util.js';
 
 export const NEWS = [
+  { id: '2026-12-16b', date: 'December 16, 2026', title: 'Kuki, MintMonkey and cleaner portraits',
+    items: ['Kuki, the calico cat from SlivkiShow, joins at 550 and brings his queen out early.',
+      'MintMonkey, a soda-powered puppy, joins at 1150 with the Jobava London and the Stafford Gambit.',
+      'Nine of the newest portraits were redrawn in the simpler style of the originals.'] },
   { id: '2026-12-16a', date: 'December 16, 2026', title: 'Fourteen new characters',
     items: ['New faces: Henry VIII, King Tut, Leonardo da Vinci, Erik the Red, Sherlock Holmes, Isaac Newton, Nikola Tesla, Paul Morphy, Mikhail Tal and Hikaru Nakamura.',
       'For the holidays: Santa Claus (he plays the Carol-Kann) and his reindeer Blitzen. Kittyheimer’s little sister Melon has arrived too.',
