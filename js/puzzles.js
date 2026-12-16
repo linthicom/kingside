@@ -1,7 +1,7 @@
 // Puzzles: a Glicko-2 puzzle rating like Lichess, checkmate and theme collections, Puzzle Rush,
 // the daily puzzle, and positions from your own reviewed mistakes.
 import { Chess } from './chess.js';
-import { $, $$, esc, store, sound, modal, dayNumber, pick, fmtDate, clamp, clsIcon } from './util.js';
+import { $, $$, esc, store, sound, modal, dayNumber, pick, fmtDate, clamp, clsIcon, fetchRetry } from './util.js';
 import { Board, destsOf, kingSq, fenPieces } from './board.js';
 import { P, save, addXP, unlock } from './progress.js';
 import { engine } from './engine.js';
@@ -10,7 +10,7 @@ import { app } from './app.js';
 
 let DB = null, dbP = null;
 export function loadPuzzles() {
-  if (!dbP) dbP = fetch(new URL('../data/puzzles.json', import.meta.url), { cache: 'no-cache' }).then(r => r.json())
+  if (!dbP) dbP = fetchRetry(new URL('../data/puzzles.json', import.meta.url), { cache: 'no-cache' }).then(r => r.json())
     .then(j => (DB = j.sort((a, b) => a.rating - b.rating))).catch(() => (DB = []));
   return dbP;
 }

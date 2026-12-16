@@ -1,7 +1,7 @@
 // Copy the playable app into a folder a static host can serve (e.g. Cloudflare Pages).
 // Usage: node tools/export-web.js <outDir>
-// Static hosts give no directory listings, which the app reads locally to find portraits,
-// so this writes img/chars/manifest.json instead and shrinks the portraits for the web.
+// Writes img/chars/manifest.json (static hosts give no directory listings), shrinks the portraits,
+// and bundles the code into one versioned js/app.js and css/app.css. Needs Node, npx and Python+Pillow.
 const fs = require('fs');
 const path = require('path');
 
@@ -39,24 +39,28 @@ for (const id of ids) fs.writeFileSync(path.join(chars, id, 'index.html'), listi
 const shrink = require('child_process').spawnSync('python', [path.join(__dirname, 'shrink-portraits.py'), chars], { stdio: 'inherit' });
 if (shrink.status !== 0) console.warn('portraits NOT shrunk (python/Pillow missing?) - the copy still works, just heavier');
 
-// Version every code URL (?v=<hash of the code>). The host's zone makes browsers keep JS and CSS
-// for hours whatever the headers say, so without this a friend could run new app.js against an
-// old util.js after a deploy. Every import is rewritten, so each module still loads exactly once.
-const crypto = require('crypto');
-const codeFiles = ['js', 'css'].flatMap(d => fs.readdirSync(path.join(OUT, d)).map(n => path.join(OUT, d, n))).filter(f => /\.(js|css)$/.test(f));
-const hash = crypto.createHash('sha256');
-for (const f of codeFiles.sort()) hash.update(fs.readFileSync(f));
-const V = hash.digest('hex').slice(0, 10);
-const IMPORT = /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])(\.{1,2}\/[^'"?]+\.js)\2/g;
-for (const f of codeFiles.filter(f => f.endsWith('.js'))) {
-  const src = fs.readFileSync(f, 'utf8');
-  fs.writeFileSync(f, src.replace(IMPORT, (_, pre, q, p) => `${pre}${q}${p}?v=${V}${q}`));
-}
-
-// keep the hosted copy out of search results; point it at the versioned code
+// One JS file and one CSS file. Unbundled, the app loads ~15 modules in a chain five deep before
+// the first screen (a round trip each on a phone), and the host now and then stalls a cold request
+// ~20s: the fewer requests on that path, the fewer chances to hit one. Bundled with esbuild (npx).
 const idx = path.join(OUT, 'index.html');
-fs.writeFileSync(idx, fs.readFileSync(idx, 'utf8')
-  .replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex, nofollow">')
-  .replace(/((?:href|src)=")((?:css|js)\/[^"?]+\.(?:css|js))"/g, `$1$2?v=${V}"`));
+let html = fs.readFileSync(idx, 'utf8');
+const sheets = [...html.matchAll(/<link rel="stylesheet" href="(css\/[^"]+\.css)">\n?/g)];
+const css = sheets.map(m => fs.readFileSync(path.join(ROOT, m[1]), 'utf8')).join('\n');
+const built = require('child_process').spawnSync('npx', ['--yes', 'esbuild@0.25', path.join(ROOT, 'js', 'app.js'), '--bundle', '--format=esm', '--minify', '--target=es2022', '--outfile=' + path.join(OUT, 'app.bundle.js')], { stdio: 'inherit', shell: true });
+if (built.status !== 0) { console.error('esbuild failed'); process.exit(1); }
+fs.rmSync(path.join(OUT, 'js'), { recursive: true }); fs.rmSync(path.join(OUT, 'css'), { recursive: true });
+fs.mkdirSync(path.join(OUT, 'js')); fs.mkdirSync(path.join(OUT, 'css'));
+// stays in js/ so the code's own new URL('../data/...', import.meta.url) paths still resolve
+fs.renameSync(path.join(OUT, 'app.bundle.js'), path.join(OUT, 'js', 'app.js'));
+fs.writeFileSync(path.join(OUT, 'css', 'app.css'), css);
+
+// Version the two code URLs (?v=<hash>). The host's zone makes browsers keep JS and CSS for hours
+// whatever the headers say, so without this a friend could keep running the old code after a deploy.
+const V = require('crypto').createHash('sha256').update(fs.readFileSync(path.join(OUT, 'js', 'app.js'))).update(css).digest('hex').slice(0, 10);
+sheets.forEach((m, i) => { html = html.replace(m[0], i ? '' : `<link rel="stylesheet" href="css/app.css?v=${V}">\n`); });
+html = html.replace('src="js/app.js"', `src="js/app.js?v=${V}"`)
+  // keep the hosted copy out of search results
+  .replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex, nofollow">');
+fs.writeFileSync(idx, html);
 
 console.log(`exported ${files} files, ${(bytes / 1048576).toFixed(1)} MB, ${ids.length} portrait folders -> ${OUT}`);

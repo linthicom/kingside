@@ -1,6 +1,16 @@
 // Shared helpers: DOM, storage, sound, avatars, move-class icons, toasts, modal.
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+/** fetch, but give up on a response that hasn't started in 3s (then 6s, 9s) and ask again.
+ *  The host now and then holds a cold request ~20s before answering; a fresh request is fast.
+ *  Only the wait for headers is timed, so a big download on a slow phone isn't cut off. */
+export async function fetchRetry(url, opts = {}, tries = 3) {
+  for (let i = 1; ; i++) {
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), 3000 * i);
+    try { const r = await fetch(url, { ...opts, signal: ac.signal }); clearTimeout(t); return r; }
+    catch (e) { clearTimeout(t); if (i >= tries) throw e; }
+  }
+}
 /** scroll a move list so its current move shows. Only the list moves: scrollIntoView would also
  *  scroll the page, and on a phone (list under the board) that slid the board away after every move. */
 export function showCurrentMove(list) {
@@ -69,7 +79,7 @@ function load(url) {
   let p = BUF.get(url);
   if (!p) {
     const c = audioCtx(); if (!c) return Promise.resolve(null);
-    p = fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+    p = fetchRetry(url).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
       .then(b => new Promise((res, rej) => c.decodeAudioData(b, res, rej))) // callback form: older Safari has no promise version
       .catch(() => { BUF.delete(url); return null; }); // try again next time
     BUF.set(url, p);
@@ -152,11 +162,11 @@ function initialOf(name) {
 // serve.js builds it live, so new portraits show up without rebuilding anything. Without it (e.g.
 // python's http.server) it falls back to directory listings. Either way, missing files never 404.
 export const ART = new Map();
-const listing = async url => { try { const r = await fetch(url); return r.ok ? await r.text() : ''; } catch { return ''; } };
+const listing = async url => { try { const r = await fetchRetry(url); return r.ok ? await r.text() : ''; } catch { return ''; } };
 export async function loadArt(ids) {
   const want = new Set(ids);
   try {
-    const r = await fetch('img/chars/manifest.json');
+    const r = await fetchRetry('img/chars/manifest.json');
     if (r.ok) {
       for (const [id, moods] of Object.entries(await r.json())) if (want.has(id) && moods.includes('neutral')) ART.set(id, new Set(moods));
       return;

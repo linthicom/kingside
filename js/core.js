@@ -1,12 +1,12 @@
 // Review brain: opening book, win%, move classification, accuracy, explanations.
 import { Chess } from './chess.js';
-import { VAL, PIECE_NAME } from './util.js';
+import { VAL, PIECE_NAME, fetchRetry } from './util.js';
 
 // ---------- opening book ----------
 let BOOK = null, bookP = null;
 export const epd = fen => fen.split(' ').slice(0, 4).join(' ');
 export function loadBook() {
-  if (!bookP) bookP = fetch(new URL('../data/openings.json', import.meta.url)).then(r => r.json()).then(j => (BOOK = j)).catch(() => (BOOK = { names: [], pos: {} }));
+  if (!bookP) bookP = fetchRetry(new URL('../data/openings.json', import.meta.url)).then(r => r.json()).then(j => (BOOK = j)).catch(() => (BOOK = { names: [], pos: {} }));
   return bookP;
 }
 export const inBook = fen => !!BOOK && epd(fen) in BOOK.pos;
