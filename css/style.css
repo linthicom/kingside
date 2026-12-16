@@ -365,7 +365,11 @@ label.f{display:grid;gap:6px;font-weight:600;font-size:14px;color:var(--mut)}
   .side,.setup .pick{position:static}
   .bcol .brow,.pstrip{width:100%}
   .moves{max-height:220px}
+  /* the blurred see-through header re-blurs the page under it on every scroll frame: too heavy for phones */
+  .top{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgb(19,17,15)}
 }
+/* no double-tap zoom: two quick taps on the board or a button stay two taps */
+html{touch-action:manipulation}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* animated characters */
@@ -417,6 +421,11 @@ label.f{display:grid;gap:6px;font-weight:600;font-size:14px;color:var(--mut)}
 .bot:hover .av .hd{animation:bob 1s ease-in-out infinite}
 .legends .bot{background:linear-gradient(180deg,var(--s2),var(--s1))}
 @media(max-width:600px){.char{width:96px;height:96px}}
+/* A painted portrait bobs forever. With the shadow filter on its parent, every frame re-ran the
+   filter (constant repainting, felt as lag on phones). On the image itself, with its own layer,
+   the shadow is drawn once and the bob is a cheap compositor transform. */
+.char:has(>.av.art){filter:none}
+.char>.av.art{filter:drop-shadow(0 10px 10px rgba(0,0,0,.35));will-change:transform}
 
 /* watch */
 .wt-wrap{max-width:1080px}

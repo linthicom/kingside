@@ -1,7 +1,8 @@
 // Online: play real people through the official Lichess Board API with the user's personal token.
 // Fair play: no engine, hints or eval while a live game is on. Review afterwards is fine.
 import { Chess } from './chess.js';
-import { $, $$, esc, store, sound, toast, modal, fmtClock, avatar } from './util.js';
+import { $, $$, showCurrentMove, esc, store, sound, toast, modal, fmtClock } from './util.js';
+import { playerBars, lichessPlayer } from './player-bars.js';
 import { Board, destsOf, kingSq } from './board.js';
 import { P, save, addXP, unlock } from './progress.js';
 import { app } from './app.js';
@@ -10,8 +11,6 @@ const API = 'https://lichess.org';
 const TOKEN_URL = `${API}/account/oauth/token/create?scopes[]=board:play&scopes[]=challenge:write&description=Kingside`;
 const SEEKS = [[10, 0, 'Rapid'], [10, 5, 'Rapid'], [15, 10, 'Rapid'], [30, 0, 'Classical'], [30, 20, 'Classical']];
 const CHALLENGE_TC = [[1, 0], [3, 0], [3, 2], [5, 0], [5, 3], [10, 0], [15, 10], [30, 0]];
-const ME_LOOK = { bg: '#ff5b35' };
-const OPP_LOOK = { bg: '#4f8ff7' };
 const ONGOING = ['created', 'started'];
 
 // ---------- Lichess helpers ----------
@@ -198,7 +197,7 @@ export function mount(el) {
     const ctrl = S.game = new AbortController();
     S.gameId = id;
     const G = { id, color: 'w', white: null, black: null, moves: [], wtime: null, btime: null, at: 0, status: 'started', winner: null, clock: null, rated: false, speed: '', drawOffer: null, ended: false, view: null };
-    let chess = new Chess(), board = null;
+    let chess = new Chess(), board = null, bars;
     el.innerHTML = `
     <div class="game">
       <div class="bcol">
@@ -241,20 +240,14 @@ export function mount(el) {
       board.set({ fen: c.fen(), last: last ? [last.from, last.to] : null, check: kingSq(c), premovable: canPre, movable: live ? G.color : null, dests: live ? destsOf(chess) : new Map(), animate });
       const mv = $('#moves', el); let h = '';
       G.moves.forEach((m, i) => { if (i % 2 === 0) h += `<div class="n">${i / 2 + 1}.</div>`; h += `<div class="m ${i + 1 === idx ? 'cur' : ''}" data-i="${i + 1}">${esc(m.san)}</div>`; });
-      mv.innerHTML = h; $('.m.cur', mv)?.scrollIntoView({ block: 'nearest' });
+      mv.innerHTML = h; showCurrentMove(mv);
       $$('.m', mv).forEach(x => x.onclick = () => { const k = +x.dataset.i; G.view = k === G.moves.length ? null : k; draw(); });
       const stEl = $('#g-status', el);
       if (G.drawOffer === 'them' && !G.ended) { stEl.hidden = false; stEl.innerHTML = 'Your opponent offers a draw. <button class="btn sm" id="dy">Accept</button><button class="btn sm ghost" id="dn">Decline</button>'; $('#dy', el).onclick = () => send('draw/yes', 'Accepting'); $('#dn', el).onclick = () => send('draw/no', 'Declining'); }
       else if (!G.ended) { stEl.hidden = !(G.drawOffer === 'me' || G.moves.length < 2); stEl.textContent = G.drawOffer === 'me' ? 'Draw offered.' : chess.turn() === G.color ? 'Your move. The game aborts if nobody moves.' : 'Waiting for the first moves…'; }
       $('#resign', el) && ($('#resign', el).textContent = G.moves.length < 2 ? 'Abort' : 'Resign');
+      bars?.(board.o, c.fen(), G.moves, idx, G.clock);
       clocks();
-    }
-    function strips() {
-      const top = board.o === 'w' ? 'b' : 'w';
-      for (const [sel, c] of [['#ps-top', top], ['#ps-bot', board.o]]) {
-        const p = c === 'w' ? G.white : G.black, mine = c === G.color;
-        $(sel, el).innerHTML = `<div class="who">${avatar({ ...(mine ? ME_LOOK : OPP_LOOK), name: p?.name || p?.id || '' }, 40)}<div><b>${esc(p?.name || p?.id || (p?.aiLevel ? `Lichess AI level ${p.aiLevel}` : 'Anonymous'))}</b> <span class="mut">${p?.rating ? `(${p.rating}${p.provisional ? '?' : ''})` : ''}</span>${p?.title ? ` <span class="chip">${esc(p.title)}</span>` : ''}</div></div>${G.clock ? `<div class="clock" data-clock="${c}"></div>` : ''}`;
-      }
     }
     function clocks() {
       if (!G.clock) return;
@@ -297,11 +290,11 @@ export function mount(el) {
       $('#ctrls', el).innerHTML = `${out ? '<button class="btn pri" id="rv">Review game</button>' : ''}<button class="btn" id="lob">Back to lobby</button><button class="btn sm" id="flip">Flip board</button>`;
       if (out) $('#rv', el).onclick = () => { app.reviewId = 'li' + id; location.hash = 'review'; };
       $('#lob', el).onclick = () => { S.game = null; S.gameId = null; lobby(); };
-      $('#flip', el).onclick = () => { board.flip(); strips(); draw(false); };
+      $('#flip', el).onclick = () => { board.flip(); draw(false); };
       draw(false);
     }
 
-    $('#flip', el).onclick = () => { board.flip(); strips(); draw(false); };
+    $('#flip', el).onclick = () => { board.flip(); draw(false); };
     $('#draw', el).onclick = () => send('draw/yes', 'Draw offer').then(ok => ok && toast('Draw offered'));
     $('#resign', el).onclick = () => {
       if (G.moves.length < 2) { send('abort', 'Abort'); return; }
@@ -323,7 +316,11 @@ export function mount(el) {
         board.setOrientation(G.color);
         $('#g-title', el).textContent = `${msg.rated ? 'Rated' : 'Casual'} ${msg.speed || ''} game`;
         $('#g-sub', el).textContent = G.clock ? `${G.clock.initial / 60000}+${G.clock.increment / 1000} · on Lichess` : 'On Lichess';
-        strips(); applyState(msg.state);
+        bars = playerBars(el, {
+          w: lichessPlayer(G.white, G.speed, G.color === 'w' ? S.me : null),
+          b: lichessPlayer(G.black, G.speed, G.color === 'b' ? S.me : null),
+        });
+        applyState(msg.state);
       } else if (msg.type === 'gameState') applyState(msg);
       else if (msg.type === 'opponentGone' && msg.gone && !G.ended) { const s = $('#g-status', el); s.hidden = false; s.className = 'pz-msg no'; s.textContent = msg.claimWinInSeconds ? `Your opponent left. You can claim the win in ${msg.claimWinInSeconds}s on Lichess.` : 'Your opponent left the game.'; }
     }, { signal: ctrl.signal }).catch(e => { if (!aborted(e) && S.alive && S.gameId === id) toast('Lost the game connection: ' + esc(e.message)); });

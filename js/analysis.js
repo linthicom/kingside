@@ -1,6 +1,6 @@
 // Free analysis board: move freely, live Stockfish with top 3 lines, eval bar, book moves, FEN/PGN in and out.
 import { Chess } from './chess.js';
-import { $, $$, esc, store, sound, toast, copyText } from './util.js';
+import { $, $$, showCurrentMove, esc, store, sound, toast, copyText } from './util.js';
 import { Board, destsOf, kingSq, evalBar } from './board.js';
 import { engine } from './engine.js';
 import { loadBook, openingOf, bookMoves, scoreW, winPct, evalLabel, pvSan } from './core.js';
@@ -70,7 +70,7 @@ export function mount(el) {
     S.line.forEach((san, i) => { const white = (i + (blackFirst ? 1 : 0)) % 2 === 0; if (white) h += `<div class="n">${first + Math.floor((i + (blackFirst ? 1 : 0)) / 2)}.</div>`; h += `<div class="m ${i + 1 === S.idx ? 'cur' : ''}" data-i="${i + 1}">${esc(san)}</div>`; });
     const mv = $('#moves', el); mv.innerHTML = h || '<p class="mut small" style="grid-column:1/-1;padding:10px 16px;margin:0">Make a move on the board.</p>';
     $$('.m', mv).forEach(x => x.onclick = () => { S.idx = +x.dataset.i; render(true); });
-    $('.m.cur', mv)?.scrollIntoView({ block: 'nearest' });
+    showCurrentMove(mv);
     // opening and book moves
     const fens = []; { const p = new Chess(S.root); for (let i = 0; i < S.idx; i++) { p.move(S.line[i]); fens.push(p.fen()); } }
     const op = S.root === START ? openingOf(fens) : null;

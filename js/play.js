@@ -1,7 +1,8 @@
 // Play: pick a character, then the live game (clocks, chat, coach, hints, takebacks, results).
 import { Chess } from './chess.js';
-import { $, $$, esc, store, sleep, avatar, sound, toast, modal, closeModal, fmtClock, settings, clsIcon, CLS, pick, charCard } from './util.js';
+import { $, $$, showCurrentMove, esc, store, sleep, avatar, sound, toast, modal, closeModal, fmtClock, settings, clsIcon, CLS, pick, charCard } from './util.js';
 import { Board, destsOf, kingSq, evalBar } from './board.js';
+import { playerBars } from './player-bars.js';
 import { engine } from './engine.js';
 import { BOTS, TIERS, COACHES, botById, coachById, botMove, thinkTime, line } from './bots.js';
 import { loadBook, openingOf, scoreW, winPct, evalLabel, classifyGame, explain } from './core.js';
@@ -86,10 +87,9 @@ export function mountGame(el) {
   const coach = G.coachId ? coachById(G.coachId) : null;
   const chess = new Chess(); for (const m of G.moves) chess.move(m);
   const userBottom = G.userColor === 'b' ? 'b' : 'w';
+  // a flip is saved with the game, so the board doesn't jump back when the game screen is reopened
+  const facing = G.flipped ? (userBottom === 'w' ? 'b' : 'w') : userBottom;
   const C = ctx = { chess, view: null, token: 0, timer: null, dead: false, lastTick: performance.now(), botThinking: false, pre: null, hintStep: 0, coachRows: {} };
-  const nameOf = c => G.userColor === 'both' ? (c === 'w' ? 'White' : 'Black') : c === G.userColor ? 'You' : bot.name;
-  const avOf = c => G.userColor === 'both' ? FRIEND.av : c === G.userColor ? { bg: '#ff5b35', skin: '#e8b48f', hair: '#2a1d14', shirt: '#30281f', style: 'short', eyes: 'dot', mouth: 'smile' } : bot.av;
-  const top = userBottom === 'w' ? 'b' : 'w';
   el.innerHTML = `
   <div class="game">
     <div class="bcol">
@@ -113,13 +113,12 @@ export function mountGame(el) {
       </div>
     </aside>
   </div>`;
-  const board = C.board = new Board($('#board', el), { orientation: userBottom, onMove: userMove });
+  const board = C.board = new Board($('#board', el), { orientation: facing, onMove: userMove });
+  function flipBoard() { board.flip(); G.flipped = !G.flipped; if (!G.result) store.set('game', G); sync(false); }
   const eb = coach ? evalBar($('#evb', el)) : null;
-  const strip = (id, c) => {
-    const s = $(id, el);
-    s.innerHTML = `<div class="who">${avatar(avOf(c), 40)}<div><b>${esc(nameOf(c))}</b>${c !== G.userColor && bot ? ` <span class="mut">(${bot.rating})</span>` : ''}<div class="caps" data-caps="${c}"></div></div><span class="thinking" data-think="${c}" hidden><i></i><i></i><i></i></span></div>${G.clock ? `<div class="clock" data-clock="${c}"></div>` : ''}`;
-  };
-  strip('#ps-top', top); strip('#ps-bot', userBottom);
+  const player = c => !bot ? { name: c === 'w' ? 'White' : 'Black', av: FRIEND.av }
+    : c === G.userColor ? { self: true, name: 'You' } : { bot };
+  const bars = playerBars(el, { w: player('w'), b: player('b') });
 
   function sayBot(key, vars, p = 1) { if (!bot || Math.random() > p) return; const t = line(bot, key, vars); if (t) say(t); }
   function say(t) {
@@ -133,7 +132,8 @@ export function mountGame(el) {
   function face(m) {
     if (!bot) return;
     const ch = $('#char', el); if (ch && ch.dataset.mood !== m) { ch.innerHTML = avatar(bot.av, 150, m, true); ch.dataset.mood = m; }
-    const sm = $(`#ps-top .who .av`, el); if (sm && top !== G.userColor) sm.outerHTML = avatar(bot.av, 40, m);
+    const sm = $('.player-face:has([data-think]) .av', el);
+    if (sm) sm.outerHTML = avatar(bot.av, 40, m);
   }
   // held moods follow the eval; temporary ones (reactions) flash, then snap back to the held mood
   function setMood(m, temporary, ms = 1600) {
@@ -165,19 +165,9 @@ export function mountGame(el) {
     // move list
     const mv = $('#moves', el); let h = '';
     hist.forEach((m, i) => { if (i % 2 === 0) h += `<div class="n">${i / 2 + 1}.</div>`; const r = C.coachRows[i]; h += `<div class="m ${i + 1 === idx ? 'cur' : ''}" data-i="${i + 1}">${r ? clsIcon(r.cls) : ''}${esc(m.san)}</div>`; });
-    mv.innerHTML = h; const cur = $('.m.cur', mv); if (cur) cur.scrollIntoView({ block: 'nearest' });
+    mv.innerHTML = h; showCurrentMove(mv);
     $$('.m', mv).forEach(x => x.onclick = () => { C.view = +x.dataset.i === hist.length ? null : +x.dataset.i; sync(); });
-    // captured material
-    const counts = { w: { p: 8, n: 2, b: 2, r: 2, q: 1 }, b: { p: 8, n: 2, b: 2, r: 2, q: 1 } };
-    for (const r of chess.board()) for (const q of r) if (q && q.type !== 'k') counts[q.color][q.type]--;
-    const VALS = { p: 1, n: 3, b: 3, r: 5, q: 9 }; let mat = 0;
-    for (const t in VALS) mat += (counts.b[t] - counts.w[t]) * VALS[t];
-    for (const c of ['w', 'b']) {
-      const opp = c === 'w' ? 'b' : 'w'; let s = '';
-      for (const t of ['q', 'r', 'b', 'n', 'p']) { const n = Math.max(0, counts[opp][t]); if (n) s += `<span class="cg">${`<span class="pi ${opp}${t.toUpperCase()}"></span>`.repeat(n)}</span>`; }
-      const adv = c === 'w' ? mat : -mat;
-      $(`[data-caps="${c}"]`, el).innerHTML = s + (adv > 0 ? `<span class="adv">+${adv}</span>` : '');
-    }
+    bars(board.o, fen, hist, idx, G.clock);
     const op = openingOf(hist.map((_, i) => { const c = new Chess(); for (let k = 0; k <= i; k++) c.move(hist[k].san); return c.fen(); }).slice(0, 24));
     $('#opening', el).innerHTML = op ? `<b>${esc(op.eco)}</b> ${esc(op.name)}` : hist.length ? '&nbsp;' : 'Starting position';
     if (op && bot && !G.said.book && bot.say.book) { G.said.book = 1; sayBot('book', { opening: op.name }); }
@@ -383,11 +373,11 @@ export function mountGame(el) {
     $('#ctrls', el).innerHTML = `<button class="btn pri" id="c-review">Game review</button><button class="btn" id="c-new">New game</button><button class="btn sm" id="flip">Flip board</button>`;
     $('#c-review', el).onclick = () => { app.reviewId = G.id; location.hash = 'review'; };
     $('#c-new', el).onclick = () => { location.hash = 'play'; };
-    $('#flip', el).onclick = () => { board.flip(); sync(false); };
+    $('#flip', el).onclick = flipBoard;
   }
 
   // controls
-  $('#flip', el).onclick = () => { board.flip(); sync(false); };
+  $('#flip', el).onclick = flipBoard;
   $('#undo', el) && ($('#undo', el).onclick = () => takeback(false));
   $('#hint', el) && ($('#hint', el).onclick = hint);
   $('#resign', el).onclick = () => {

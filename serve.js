@@ -23,6 +23,14 @@ http.createServer((req, res) => {
   const target = path.join(ROOT, p);
   if ((target + path.sep).indexOf(ROOT + path.sep) !== 0 || /[\\/]\.git([\\/]|$)/.test(target)) { res.writeHead(403).end('Forbidden'); return; }
   fs.stat(target, (err, st) => {
+    if (err && p === '/img/chars/manifest.json') {
+      // built live from the folders, like tools/export-web.js writes it for the hosted copy
+      const dir = path.join(ROOT, 'img', 'chars'), out = {};
+      for (const d of fs.readdirSync(dir, { withFileTypes: true })) if (d.isDirectory())
+        out[d.name] = fs.readdirSync(path.join(dir, d.name)).filter(n => n.endsWith('.png')).map(n => n.slice(0, -4));
+      res.writeHead(200, { 'Content-Type': TYPES['.json'], 'Cache-Control': 'no-cache' }).end(JSON.stringify(out));
+      return;
+    }
     if (err) { res.writeHead(404, { 'Content-Type': 'text/plain' }).end('Not found'); return; }
     if (st.isFile()) return sendFile(res, target, st);
     const index = path.join(target, 'index.html');

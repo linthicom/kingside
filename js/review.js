@@ -1,7 +1,7 @@
 // Game review: engine analysis of every position, move classes Brilliant → Megablunder,
 // accuracy, eval graph, coach explanations, retry-this-move, and import from chess.com / Lichess.
 import { Chess } from './chess.js';
-import { $, $$, esc, store, avatar, sound, toast, copyText, clsIcon, CLS, CLS_ORDER, fmtDate } from './util.js';
+import { $, $$, showCurrentMove, esc, store, avatar, sound, toast, copyText, clsIcon, CLS, CLS_ORDER, fmtDate } from './util.js';
 import { Board, destsOf, kingSq, evalBar } from './board.js';
 import { engine } from './engine.js';
 import { loadBook, openingOf, scoreW, winPct, evalLabel, classifyGame, explain } from './core.js';
@@ -305,7 +305,7 @@ function show(el, S, G, A, startPly = 0) {
     if (p) eb.set(p.win, p.lines.length ? evalLabel(p.lines[0]) : c.isCheckmate() ? '#' : '½', board.o === 'b');
     else eb.set(50, '…', board.o === 'b');
     $$('.m', mv).forEach(x => x.classList.toggle('cur', +x.dataset.i === ply));
-    $('.m.cur', mv)?.scrollIntoView({ block: 'nearest' });
+    showCurrentMove(mv);
     $('#cur', graph)?.setAttribute('x1', X(ply)); $('#cur', graph)?.setAttribute('x2', X(ply));
     coachFor(row, m);
     const canRetry = row && BAD.includes(row.cls) && (!uc || row.color === uc);

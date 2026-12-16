@@ -2,8 +2,9 @@
 // Stockfish running locally: eval bar, top lines, a grade on every move, and a one-click full review.
 // Everything here is public Lichess data, so no account or token is needed.
 import { Chess } from './chess.js';
-import { $, $$, esc, store, sound, toast, fmtClock, clsIcon } from './util.js';
+import { $, $$, showCurrentMove, esc, store, sound, toast, fmtClock, clsIcon } from './util.js';
 import { Board, kingSq, evalBar } from './board.js';
+import { playerBars, lichessPlayer } from './player-bars.js';
 import { engine } from './engine.js';
 import { loadBook, openingOf, scoreW, winPct, evalLabel, pvSan, classifyGame, MATE } from './core.js';
 import { app } from './app.js';
@@ -147,6 +148,7 @@ export function mount(el) {
         ${ch ? `<label class="toggle"><span>Follow ${esc(label)} TV to the next game</span><input type="checkbox" id="follow" checked></label>` : ''}
       </aside>
     </div>`;
+    let bars;
     const board = new Board($('#board', el), { orientation: orient });
     const eb = evalBar($('#evb', el));
     const n = () => G.fens.length - 1, vi = () => G.view ?? n();
@@ -234,7 +236,7 @@ export function mount(el) {
       G.moves.forEach((m, i) => { const k = i + (blackFirst ? 1 : 0); if (k % 2 === 0) h += `<div class="n">${first + Math.floor(k / 2)}.</div>`; h += `<div class="m ${i + 1 === idx ? 'cur' : ''}" data-i="${i + 1}">${on && G.grades[i] ? clsIcon(G.grades[i]) : ''}${esc(m.san)}</div>`; });
       const mv = $('#moves', el); mv.innerHTML = h;
       $$('.m', mv).forEach(x => x.onclick = () => nav(+x.dataset.i));
-      if (G.view == null) mv.scrollTop = mv.scrollHeight; else $('.m.cur', mv)?.scrollIntoView({ block: 'nearest' });
+      if (G.view == null) mv.scrollTop = mv.scrollHeight; else showCurrentMove(mv);
       // opening
       const op = G.root === START ? openingOf(G.fens.slice(1, idx + 1)) : null;
       $('#opening', el).innerHTML = op ? `<b>${esc(op.eco)}</b> ${esc(op.name)}` : idx ? '&nbsp;' : 'Starting position';
@@ -242,7 +244,8 @@ export function mount(el) {
       let done = 0; for (let i = 0; i < G.fens.length; i++) if (posAt(i)) done++;
       $('#grading', el).textContent = !on ? '' : done < G.fens.length ? `Stockfish is grading moves… ${done}/${G.fens.length} positions` : G.moves.length ? 'Every move graded.' : '';
       $('#g-live', el).hidden = G.ended;
-      strips(); clocks();
+      bars?.(board.o, fen, G.moves, idx, G.wc != null, on ? G.acc : null);
+      clocks();
     }
     /** engine off: neutral, dimmed eval bar and no lines; on: the arrows switch comes back */
     function engineUI() {
@@ -270,14 +273,6 @@ export function mount(el) {
       eb.set(winPct(scoreW(L[0])), evalLabel(L[0]), board.o === 'b');
       box.innerHTML = L.map(l => { const s = pvSan(fen, l.pv, 10); return `<div class="ln"><span class="ev ${scoreW(l) < 0 ? 'neg' : ''}">${esc(evalLabel(l))}</span><span class="pv"><b>${esc(s[0] || '')}</b> ${esc(s.slice(1).join(' '))}</span></div>`; }).join('');
       if (!p) board.set({ arrows: arrowsFor(L) });
-    }
-    function strips() {
-      const pl = G.info?.players; if (!pl) return;
-      const top = board.o === 'w' ? 'b' : 'w';
-      for (const [sel, c] of [['#ps-top', top], ['#ps-bot', board.o]]) {
-        const p = c === 'w' ? pl.white : pl.black, acc = engOn() ? G.acc?.[c] : null;
-        $(sel, el).innerHTML = `<div class="who"><span class="wt-side ${c}"></span><div><b>${p?.user?.title ? `<span class="ttl">${esc(p.user.title)}</span> ` : ''}${esc(pname(p))}</b> <span class="mut">${p?.rating ? `(${p.rating})` : ''}</span><span class="mut small" style="display:block">${acc != null ? `${Math.round(acc)}% accuracy so far` : '&nbsp;'}</span></div></div>${G.wc != null ? `<div class="clock" data-clock="${c}"></div>` : ''}`;
-      }
     }
     function clocks() {
       if (G.wc == null || !G.chess) return;
@@ -316,7 +311,14 @@ export function mount(el) {
           G.info = { ...G.info, ...msg };
           const v = msg.variant?.key;
           if (v && v !== 'standard' && v !== 'fromPosition') { banner(`Kingside can only follow standard chess. This game is ${esc(msg.variant.name || v)}.`, true); ctrl.abort(); return; }
-          $('#g-sub', el).textContent = subtitle(); strips();
+          $('#g-sub', el).textContent = subtitle();
+          if (msg.players) {
+            bars = playerBars(el, {
+              w: lichessPlayer(msg.players.white, G.info.speed),
+              b: lichessPlayer(msg.players.black, G.info.speed),
+            });
+            redraw();
+          }
           const st = statusName(msg.status); if (isOver(st)) finish(st, msg.winner);
         }
       }, ctrl.signal).then(() => { if (S.gs === ctrl && S.G === G && !G.ended) checkEnd(); })

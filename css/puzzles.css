@@ -69,6 +69,8 @@
 /* ---- buttons and difficulty ---- */
 .pz-btns{display:flex;gap:8px;height:44px;flex:none}
 .pz-btns .btn{flex:1 1 0;min-width:0;padding:0 10px}
+.pz-explore{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px;color:var(--mut);font-size:13px}
+.pz-explore .btn{flex:none}
 .pz-diffrow{display:flex;align-items:center;gap:10px;height:40px;flex:none}
 .pz-diffrow.off{visibility:hidden}
 .pz-diffrow>span{font:600 11px/1 Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}

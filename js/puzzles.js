@@ -141,14 +141,22 @@ export async function mount(el) {
       <div class="panel pz-card" id="pz-info"></div>
       <div class="pz-msg go" id="pz-msg"><b></b><span></span></div>
       <div class="pz-btns" id="pz-btns"></div>
+      <div class="pz-explore" hidden>
+        <span aria-live="polite"></span>
+        <button class="btn sm" type="button">Undo</button>
+      </div>
       <div class="pz-diffrow" id="pz-diffrow"><span>Difficulty</span><div class="seg" id="pz-diff">${DIFFS.map(([k, , t]) => `<button data-d="${k}">${t}</button>`).join('')}</div></div>
     </aside>
   </div>`;
   const board = new Board($('#board', el), { onMove });
   const tabs = $('#pz-tabs', el), ind = $('.pz-ind', tabs), coll = $('#pz-coll', el);
   const info = $('#pz-info', el), msgEl = $('#pz-msg', el), btns = $('#pz-btns', el), diffRow = $('#pz-diffrow', el);
+  const explore = $('.pz-explore', el), undo = $('button', explore);
+  let extraMoves = 0;
   const msg = (kind, main = '', sub = '') => { msgEl.className = 'pz-msg ' + kind; msgEl.firstChild.innerHTML = main; msgEl.lastChild.innerHTML = sub; };
   const buttons = list => {
+    explore.hidden = true;
+    extraMoves = 0;
     btns.innerHTML = list.map(([id, t, pri]) => `<button class="btn ${pri ? 'pri' : ''}" data-b="${id}">${t}</button>`).join('');
     $$('button', btns).forEach(b => b.onclick = () => ACT[b.dataset.b]?.());
   };
@@ -186,6 +194,10 @@ export async function mount(el) {
 
   async function onMove(from, to, promo) {
     if (S.free) return freeMove(from, to, promo);
+    if (!explore.hidden) {
+      if (play(from + to + (promo || ''))) extraMoves++;
+      return exploreTurn();
+    }
     if (S.done || !S.p || S.chess.turn() !== S.solver) return;
     const fenBefore = S.chess.fen();
     let m; try { m = S.chess.move({ from, to, promotion: promo }); } catch { board.set({ fen: S.chess.fen() }); return; }
@@ -243,13 +255,33 @@ export async function mount(el) {
     msg('go', main || 'Your move', sub || 'Play on from here. The engine answers every move.');
     arm();
   }
-  // after a puzzle: Play on only makes sense if the game isn't already over (a mate puzzle ends in mate)
+  // Both sides are playable after scoring. Only Play on hands the other side to Stockfish.
   function doneButtons() {
     const on = S.chess.isGameOver() ? [] : [['playon', 'Play on']];
     buttons(mode === 'daily' ? [['rated', 'Play rated puzzles', 1], ...on] : [['next', 'Next puzzle', 1], ...on, ['analyse', 'Analyse']]);
+    if (on.length) {
+      explore.hidden = false;
+      exploreTurn();
+    }
   }
+  function exploreTurn() {
+    const over = S.chess.isGameOver(), turn = S.chess.turn();
+    const side = turn === 'w' ? 'White' : 'Black';
+    $('span', explore).textContent = over ? (S.chess.isCheckmate() ? 'Checkmate' : 'Draw') : `${side} to move · You control both sides`;
+    undo.hidden = !extraMoves;
+    $('[data-b="playon"]', btns).hidden = over;
+    board.set({ movable: over ? null : turn, dests: over ? new Map() : destsOf(S.chess), marks: [], arrows: [], clearUser: true });
+  }
+  undo.onclick = () => {
+    if (!extraMoves) return;
+    S.chess.undo();
+    extraMoves--;
+    redrawAfterUndo();
+    exploreTurn();
+  };
   async function playOn() {
     const tok = ++S.tok;
+    disarm();
     S.free = { cache: {}, start: S.chess.history().length, busy: false };
     board.set({ arrows: [], marks: [], clearUser: true });
     buttons([['next', 'Next puzzle', 1], ['freebest', 'Show best'], ['freeback', 'Take back']]);
@@ -298,10 +330,13 @@ export async function mount(el) {
     const n = S.chess.history().length - F.start; if (n <= 0) return;
     S.tok++;
     S.chess.undo(); if (S.chess.turn() !== S.solver && S.chess.history().length > F.start) S.chess.undo();
-    const h = S.chess.history({ verbose: true }), last = h[h.length - 1];
-    board.set({ fen: S.chess.fen(), last: last ? [last.from, last.to] : null, check: kingSq(S.chess), arrows: [], marks: [] });
+    redrawAfterUndo();
     if (S.chess.turn() === S.solver) freeArm('Your move', 'Try a different move.');
     else freeReply(S.tok, null);
+  }
+  function redrawAfterUndo() {
+    const h = S.chess.history({ verbose: true }), last = h[h.length - 1];
+    board.set({ fen: S.chess.fen(), last: last ? [last.from, last.to] : null, check: kingSq(S.chess), arrows: [], marks: [] });
   }
 
 
@@ -532,7 +567,7 @@ export async function mount(el) {
     playon: playOn,
     freebest: freeBest,
     freeback: freeBack,
-    analyse: () => { app.analysisFen = S.p.fen; location.hash = 'analysis'; },
+    analyse: () => { app.analysisFen = extraMoves ? S.chess.fen() : S.p.fen; location.hash = 'analysis'; },
     hint() {
       if (S.done || !S.p || S.chess.turn() !== S.solver) return;
       const mv = S.p.moves[S.step];
@@ -543,9 +578,12 @@ export async function mount(el) {
       if (S.done || !S.p) return;
       result(false); S.failed = true; S.done = true; disarm(); delete S.keep[mode];
       buttons([]); msg('no', 'Showing the solution', S.delta != null ? `Rating ${fmtDelta(S.delta)}` : '');
-      const tok = S.tok;
+      // Cancel pending puzzle replies and start the replay from the last confirmed step.
+      const tok = ++S.tok;
+      S.chess = new Chess(afterLast(S.p));
+      for (const move of S.p.moves.slice(0, S.step)) S.chess.move(uciObj(move));
+      board.set({ fen: S.chess.fen(), check: kingSq(S.chess), last: null, marks: [], arrows: [], clearUser: true });
       while (S.step < S.p.moves.length) {
-        if (S.chess.turn() !== S.solver && S.step === 0) break;
         const mv = S.p.moves[S.step];
         board.set({ arrows: [{ from: mv.slice(0, 2), to: mv.slice(2, 4), c: 'g' }] });
         await new Promise(r => setTimeout(r, 600)); if (tok !== S.tok) return;

@@ -1,6 +1,14 @@
 // Shared helpers: DOM, storage, sound, avatars, move-class icons, toasts, modal.
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+/** scroll a move list so its current move shows. Only the list moves: scrollIntoView would also
+ *  scroll the page, and on a phone (list under the board) that slid the board away after every move. */
+export function showCurrentMove(list) {
+  const cur = list && $('.m.cur', list); if (!cur) return;
+  const i = cur.getBoundingClientRect(), b = list.getBoundingClientRect();
+  if (i.top < b.top) list.scrollTop -= b.top - i.top;
+  else if (i.bottom > b.bottom) list.scrollTop += i.bottom - b.bottom;
+}
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
 export const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -46,19 +54,55 @@ export const SOUND_PACKS = [
 const PACK_FILES = new Set(['move', 'capture', 'check']); // the rest come from sounds/common/
 // per-sound level on top of the volume setting: notifications and the low-time warning sit under the moves
 const GAIN = { move: 1, capture: 1, check: 1, win: .75, loss: .7, draw: .7, notify: .55, good: .55, bad: .45, low: .5 };
-const SFX = {};
-let previewTimers = [];
+// Web Audio, not <audio> elements: every file is fetched and decoded once up front, so a move sound
+// starts the instant it's asked for. <audio> fetched on first use (late or silent over the network),
+// re-fetched for each overlapping copy, and each element needed its own autoplay permission.
+const LATE_MS = 250; // a click that arrives this late is worse than none
+let ctx = null, previewTimers = [];
+const BUF = new Map(); // url -> Promise<AudioBuffer | null>
+const urlOf = (name, pack) => PACK_FILES.has(name) ? `sounds/${pack}/${name}.mp3` : `sounds/common/${name}.mp3`;
+function audioCtx() {
+  if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) ctx = new AC(); }
+  return ctx;
+}
+function load(url) {
+  let p = BUF.get(url);
+  if (!p) {
+    const c = audioCtx(); if (!c) return Promise.resolve(null);
+    p = fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+      .then(b => new Promise((res, rej) => c.decodeAudioData(b, res, rej))) // callback form: older Safari has no promise version
+      .catch(() => { BUF.delete(url); return null; }); // try again next time
+    BUF.set(url, p);
+  }
+  return p;
+}
+const packOk = pack => SOUND_PACKS.some(p => p.id === pack) ? pack : DEF.soundPack;
+/** fetch and decode a pack's sounds plus the shared ones, so the first move doesn't wait on the network */
+export function preloadSounds(pack = settings.soundPack) {
+  pack = packOk(pack);
+  return Promise.all(Object.keys(GAIN).map(n => load(urlOf(n, pack))));
+}
+// Browsers start audio suspended until the user interacts; resume on every gesture until it runs.
+// iOS can also drop back to suspended/"interrupted" after a call or a locked screen.
+const wake = () => { const c = audioCtx(); if (c && c.state !== 'running') c.resume().catch(() => { }); };
+for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, wake, { capture: true, passive: true });
+(window.requestIdleCallback || (f => setTimeout(f, 300)))(() => preloadSounds());
 function play(name, pack = settings.soundPack, force = false) {
   if (!settings.sound && !force) return;
-  if (!SOUND_PACKS.some(p => p.id === pack)) pack = DEF.soundPack;
-  const url = PACK_FILES.has(name) ? `sounds/${pack}/${name}.mp3` : `sounds/common/${name}.mp3`;
-  let a = SFX[url];
-  if (!a) { a = SFX[url] = new Audio(url); a.preload = 'auto'; }
-  // a sound that's still playing gets a copy, so quick moves overlap instead of cutting each other off
-  const n = a.paused || a.ended ? a : a.cloneNode();
-  n.volume = clamp((+settings.volume >= 0 ? +settings.volume : DEF.volume) * (GAIN[name] ?? 1), 0, 1);
-  try { n.currentTime = 0; } catch { }
-  n.play().catch(() => { }); // autoplay blocked before the first click: stay silent
+  const c = audioCtx(); if (!c) return;
+  pack = packOk(pack);
+  const t0 = performance.now(), vol = clamp((+settings.volume >= 0 ? +settings.volume : DEF.volume) * (GAIN[name] ?? 1), 0, 1);
+  const start = buf => {
+    if (!buf || performance.now() - t0 > LATE_MS) return;
+    // each play is its own source node, so quick moves overlap instead of cutting each other off
+    const src = c.createBufferSource(), g = c.createGain();
+    src.buffer = buf; g.gain.value = vol;
+    src.connect(g); g.connect(c.destination); src.start();
+  };
+  load(urlOf(name, pack)).then(buf => {
+    if (c.state === 'running') start(buf);
+    else c.resume().then(() => start(buf), () => { }); // still locked (no click yet): stay silent rather than queue
+  });
 }
 export const sound = {
   move() { play('move'); },
@@ -74,8 +118,13 @@ export const sound = {
   forMove(m) { if (!m) return; if (m.san.includes('+') || m.san.includes('#')) this.check(); else if (m.captured) this.capture(); else if (m.san.startsWith('O-')) this.castle(); else this.move(); },
   /** settings preview: move, capture, check in a pack (plays even when sound is off, since the user asked) */
   preview(pack = settings.soundPack) {
-    previewTimers.forEach(clearTimeout);
-    previewTimers = ['move', 'capture', 'check'].map((s, i) => setTimeout(() => play(s, pack, true), i * 420));
+    previewTimers.forEach(clearTimeout); previewTimers = [];
+    wake(); // called from a click, so this is the moment the browser lets audio start
+    const asked = previewTimers;
+    preloadSounds(pack).then(() => { // a pack not heard yet may still be downloading
+      if (asked !== previewTimers) return; // another preview was asked for meanwhile
+      previewTimers = ['move', 'capture', 'check'].map((s, i) => setTimeout(() => play(s, pack, true), i * 420));
+    });
   },
   /** play one named sound now, ignoring the on/off setting (for settings screens) */
   test(name = 'move', pack = settings.soundPack) { play(name, pack, true); },
@@ -98,12 +147,22 @@ function initialOf(name) {
   return (k.match(/[\p{L}\d]/u)?.[0] || '').toUpperCase();
 }
 // Painted portraits: img/chars/<id>/<mood>.png. Characters without a neutral.png get the initial badge.
-// ART: character id -> Set of moods that have a PNG. Read from directory listings
-// (serve.js and python's http.server both produce them), so missing files never 404.
+// ART: character id -> Set of moods that have a PNG, from img/chars/manifest.json ({id: [moods]}):
+// one request instead of one per character. tools/export-web.js writes it for the hosted copy and
+// serve.js builds it live, so new portraits show up without rebuilding anything. Without it (e.g.
+// python's http.server) it falls back to directory listings. Either way, missing files never 404.
 export const ART = new Map();
 const listing = async url => { try { const r = await fetch(url); return r.ok ? await r.text() : ''; } catch { return ''; } };
 export async function loadArt(ids) {
-  const root = await listing('img/chars/'), want = new Set(ids), found = [];
+  const want = new Set(ids);
+  try {
+    const r = await fetch('img/chars/manifest.json');
+    if (r.ok) {
+      for (const [id, moods] of Object.entries(await r.json())) if (want.has(id) && moods.includes('neutral')) ART.set(id, new Set(moods));
+      return;
+    }
+  } catch { }
+  const root = await listing('img/chars/'), found = [];
   for (const m of root.matchAll(/href="(?:\.\/)?([\w-]+)\/"/g)) if (want.has(m[1])) found.push(m[1]);
   await Promise.all(found.map(async id => {
     const moods = new Set([...(await listing(`img/chars/${id}/`)).matchAll(/href="(?:\.\/)?([\w-]+)\.png"/g)].map(m => m[1]));
