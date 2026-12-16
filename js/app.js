@@ -37,19 +37,53 @@ const ROUTES = {
   signin: async (el, arg, q) => (await import('./account.js')).mountSignin(el, arg, q),
   welcome: async el => (await import('./account.js')).mountWelcome(el),
 };
-let cleanup = null, current = null;
+let cleanup = null, current = null, enterTimer = 0;
+// the bar under the current nav item slides to the next one
+function moveNavMark() {
+  const nav = $('#nav'); if (!nav) return;
+  let mark = $('.nav-mark', nav); if (!mark) { mark = document.createElement('i'); mark.className = 'nav-mark'; mark.setAttribute('aria-hidden', 'true'); nav.append(mark); }
+  const on = $('a.on', nav);
+  if (!on) { mark.style.opacity = '0'; return; }
+  mark.style.opacity = '1';
+  mark.style.transform = `translateX(${on.offsetLeft + 14}px)`; mark.style.width = `${on.offsetWidth - 28}px`;
+  if (nav.scrollWidth > nav.clientWidth) on.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+}
+addEventListener('resize', () => moveNavMark());
+document.fonts?.ready.then(() => moveNavMark());
 async function route() {
   const [h, q = ''] = (location.hash.slice(1) || 'home').split('?');
   const [name, ...rest] = h.split('/'), arg = rest.join('/');
   const r = ROUTES[name] ? name : 'home';
   if (cleanup) { try { cleanup(); } catch { } cleanup = null; }
   if (current === 'game' || r !== 'game') { try { (await import('./play.js')).cleanupGame(); } catch { } }
-  current = r;
-  $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.r === r || (r === 'game' && a.dataset.r === 'play') || ((r === 'u' || r === 'player' || r === 'welcome') && a.dataset.r === 'profile') || (r === 'friend' && a.dataset.r === 'play')));
-  const el = $('#view'); el.innerHTML = '';
-  window.scrollTo(0, 0);
-  try { const c = await ROUTES[r](el, arg, q); if (typeof c === 'function') cleanup = c; }
-  catch (e) { console.error(e); el.innerHTML = `<div class="note err"><b>Something went wrong loading this page.</b> ${esc(e.message)}</div>`; }
+  const from = current; current = r;
+  const navOf = x => x === 'game' || x === 'friend' ? 'play' : x === 'u' || x === 'player' || x === 'welcome' ? 'profile' : x;
+  const links = $$('#nav a'), order = n => links.findIndex(a => a.dataset.r === navOf(n));
+  const el = $('#view');
+  const swap = () => {
+    links.forEach(a => a.classList.toggle('on', a.dataset.r === navOf(r)));
+    moveNavMark();
+    el.innerHTML = '';
+    window.scrollTo(0, 0);
+    el.classList.remove('entering'); void el.offsetWidth; el.classList.add('entering');
+    clearTimeout(enterTimer); enterTimer = setTimeout(() => el.classList.remove('entering'), 900);
+    return (async () => {
+      try { const c = await ROUTES[r](el, arg, q); if (typeof c === 'function') cleanup = c; }
+      catch (e) { console.error(e); el.innerHTML = `<div class="note err"><b>Something went wrong loading this page.</b> ${esc(e.message)}</div>`; }
+    })();
+  };
+  // a soft slide between pages, towards the side of the nav you're heading; skipped on first load,
+  // when the system asks for less motion, and where the browser can't do it
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (from && document.startViewTransition && !calm) {
+    const a = order(from), b = order(r);
+    document.documentElement.dataset.dir = a < 0 || b < 0 || a === b ? 'up' : b > a ? 'fwd' : 'back';
+    let done;
+    // the old page stays on screen only until the new one has drawn something (or 160 ms)
+    const vt = document.startViewTransition(() => { done = swap(); return Promise.race([done, new Promise(res => setTimeout(res, 160))]); });
+    try { await vt.updateCallbackDone; } catch { }
+    await done;
+  } else await swap();
 }
 export function setCleanup(fn) { cleanup = fn; }
 

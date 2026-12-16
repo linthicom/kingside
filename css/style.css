@@ -35,7 +35,8 @@ button{cursor:pointer}
 .nav a{flex:none;text-decoration:none;color:var(--mut);font-weight:500;font-size:15px;padding:0 14px;display:flex;align-items:center;position:relative;transition:color .15s}
 .nav a:hover{color:var(--ink)}
 .nav a.on{color:var(--ink)}
-.nav a.on::after{content:"";position:absolute;left:14px;right:14px;bottom:-1px;height:2px;border-radius:2px;background:var(--acc)}
+.nav{position:relative}
+.nav-mark{position:absolute;left:0;bottom:-1px;height:2px;width:0;border-radius:2px;background:var(--acc);pointer-events:none;opacity:0;transition:transform .35s cubic-bezier(.22,1,.36,1),width .35s cubic-bezier(.22,1,.36,1),opacity .2s}
 .lvl{flex:none;display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-weight:700;font-size:14px}
 .lvl .ring{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--acc2) calc(var(--p)*1%),var(--s3) 0);position:relative}
 .lvl .ring b{position:absolute;inset:4px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font:800 14px var(--serif)}
@@ -49,7 +50,7 @@ main{flex:1;width:100%;max-width:1320px;margin:0 auto;padding:20px max(16px,3vw)
 /* buttons */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:6px;border:0;background:var(--s2);box-shadow:var(--lift);font-weight:600;font-size:15px;text-decoration:none;color:var(--ink);white-space:nowrap;transition:background .15s,transform .1s}
 .btn:hover{background:var(--s3)}
-.btn:active{transform:translateY(1px)}
+.btn:active{transform:translateY(1px) scale(.98)}
 .btn.pri{background:var(--acc);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
 .btn.pri:hover{background:#ff6c49}
 .btn.big{min-height:52px;font-size:17px;padding:0 26px;border-radius:6px}
@@ -602,3 +603,33 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .fc.me b{color:var(--acc)}
 #inv{min-width:0;flex:1;background:var(--s2);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font:inherit;font-size:13px}
 #chat-in{flex:1;min-width:0;background:var(--s2);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font:inherit}
+
+/* ---------- moving between pages ---------- */
+#view{view-transition-name:page}
+::view-transition-old(root),::view-transition-new(root){animation:none}
+::view-transition-group(page){animation-duration:.32s;animation-timing-function:cubic-bezier(.22,1,.36,1)}
+::view-transition-old(page){animation:vt-out .16s ease-in both}
+::view-transition-new(page){animation:vt-in .32s cubic-bezier(.22,1,.36,1) both}
+[data-dir=fwd]::view-transition-old(page){animation-name:vt-out-l}
+[data-dir=fwd]::view-transition-new(page){animation-name:vt-in-r}
+[data-dir=back]::view-transition-old(page){animation-name:vt-out-r}
+[data-dir=back]::view-transition-new(page){animation-name:vt-in-l}
+@keyframes vt-out{to{opacity:0;transform:translateY(-6px)}}
+@keyframes vt-in{from{opacity:0;transform:translateY(10px)}}
+@keyframes vt-out-l{to{opacity:0;transform:translateX(-24px)}}
+@keyframes vt-in-r{from{opacity:0;transform:translateX(32px)}}
+@keyframes vt-out-r{to{opacity:0;transform:translateX(24px)}}
+@keyframes vt-in-l{from{opacity:0;transform:translateX(-32px)}}
+/* where the browser has no view transitions, the new page still fades up */
+@supports not (view-transition-name:none){#view.entering{animation:vt-in .3s cubic-bezier(.22,1,.36,1) both}}
+/* cards and tiles rise in one after another when a page opens (only then, not on every re-render) */
+#view.entering :is(.bots,.tiles,.glist,.ach,.beaten)>*{animation:rise .42s cubic-bezier(.22,1,.36,1) both}
+#view.entering :is(.bots,.tiles,.glist,.ach,.beaten)>:nth-child(2){animation-delay:.03s}
+#view.entering :is(.bots,.tiles,.glist,.ach,.beaten)>:nth-child(3){animation-delay:.06s}
+#view.entering :is(.bots,.tiles,.glist,.ach,.beaten)>:nth-child(4){animation-delay:.09s}
+#view.entering :is(.bots,.tiles,.glist,.ach,.beaten)>:nth-child(5){animation-delay:.12s}
+#view.entering :is(.bots,.tiles,.glist,.ach,.beaten)>:nth-child(6){animation-delay:.15s}
+#view.entering :is(.bots,.tiles,.glist,.ach,.beaten)>:nth-child(7){animation-delay:.18s}
+#view.entering :is(.bots,.tiles,.glist,.ach,.beaten)>:nth-child(n+8){animation-delay:.21s}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+@media(prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}.nav-mark{transition:none}}
