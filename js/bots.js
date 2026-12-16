@@ -11,7 +11,7 @@ export const BOTS = [
     p: { depth: 2, mpv: 40, temp: 380, rnd: 0.22 }, style: { captures: 40, knights: 20 }, think: [500, 1500],
     rep: { w: ['e4', 'Nf3'], b: ['e4 e5', 'd4 Nf6'] },
     say: {"greet": ["Hi! Can I sit on the board?", "Hello! I’m going to pounce on everything, okay?"], "capture": ["Got it!", "Pounce! That’s mine now.", "Mine!"], "lostPiece": ["Hey, I was playing with that!", "That’s not fair…"], "check": ["Check! Was that check? I think that was check!"], "winning": ["This is so much fun!"], "losing": ["Hmph. I want a nap.", "This game is too hard."], "cope": ["I was just stretching. I wasn’t really trying."], "insult": ["Hehe, you dropped one!"], "win": ["I won! Is it treat time?"], "lose": ["Good game. Can I still have a treat?"], "draw": ["Nobody wins? Okay, that’s fine."], "userBlunder": ["Ooh, can I have that one?"], "idle": ["Your turn! I’m waiting.", "Are you still there?", "Hurry up, I’m getting sleepy."]} }),
-  L({ id: 'melon', name: 'Melon', rating: 350, temper: 'sad', bio: 'Kittyheimer’s little sister. Lives inside a watermelon and hides every piece behind a wall of pawns.',
+  L({ id: 'melon', name: 'Melon', rating: 350, temper: 'sad', bio: 'Kittyheimer’s little brother. Lives inside a watermelon and hides every piece behind a wall of pawns.',
     av: { bg: '#6aa84f', skin: '#c9c3cc', hair: '#9f98a8', shirt: '#3d7a35', style: 'short', eyes: 'big', mouth: 'smile', extra: ['blush'] }, style: { pawns: 25, safe: 20 }, think: [600, 1600],
     rep: { w: ['g3 d5 Bg2', 'e3', 'b3'], b: ['e4 g6 d4 Bg7', 'd4 e6', 'e4 e6', 'c4 g6'] },
     plays: 'Hippopotamus Defence · pawn shells',
