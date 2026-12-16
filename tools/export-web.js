@@ -29,6 +29,12 @@ const chars = path.join(OUT, 'img', 'chars');
 const ids = fs.readdirSync(chars, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name);
 const manifest = {};
 for (const id of ids) manifest[id] = fs.readdirSync(path.join(chars, id)).filter(n => n.endsWith('.png')).map(n => n.slice(0, -4));
+// a short content hash per portrait: the app adds it to the image URL, so a redrawn portrait is fetched
+// at once instead of waiting out the browser cache (images are cached for up to a week)
+const crypto = require('crypto');
+manifest._v = {};
+for (const id of ids) for (const m of manifest[id])
+  manifest._v[id + '/' + m] = crypto.createHash('sha1').update(fs.readFileSync(path.join(ROOT, 'img', 'chars', id, m + '.png'))).digest('hex').slice(0, 8);
 fs.writeFileSync(path.join(chars, 'manifest.json'), JSON.stringify(manifest));
 // plus listings in the serve.js format, for any browser still running a cached build that reads those
 const listing = names => names.map(n => `<a href="${encodeURI(n)}">${n}</a>`).join('\n') + '\n';

@@ -163,13 +163,16 @@ function initialOf(name) {
 // serve.js builds it live, so new portraits show up without rebuilding anything. Without it (e.g.
 // python's http.server) it falls back to directory listings. Either way, missing files never 404.
 export const ART = new Map();
+const ART_V = new Map(); // 'id/mood' -> content hash, for cache-busting image URLs
 const listing = async url => { try { const r = await fetchRetry(url); return r.ok ? await r.text() : ''; } catch { return ''; } };
 export async function loadArt(ids) {
   const want = new Set(ids);
   try {
     const r = await fetchRetry('img/chars/manifest.json', { cache: 'no-cache' }) /* new characters show up straight after a deploy */;
     if (r.ok) {
-      for (const [id, moods] of Object.entries(await r.json())) if (want.has(id) && moods.includes('neutral')) ART.set(id, new Set(moods));
+      const man = await r.json();
+      for (const [id, moods] of Object.entries(man)) if (want.has(id) && Array.isArray(moods) && moods.includes('neutral')) ART.set(id, new Set(moods));
+      for (const [k, v] of Object.entries(man._v || {})) if (/^[0-9a-f]{8}$/.test(v)) ART_V.set(k, v);
       return;
     }
   } catch { }
@@ -188,7 +191,7 @@ function portrait(a, size, mood, full) {
   let m = mood; for (let i = 0; i < 6 && !have.has(m); i++) m = fallbackOf(m, a);
   if (!have.has(m)) m = 'neutral';
   const bg = full ? '' : `background:radial-gradient(circle at 30% 20%,${shade(a.bg || '#556', 0.14)},${a.bg || '#556'} 70%);`;
-  return `<img class="av art mood-${mood}" src="img/chars/${a.id}/${m}.png" width="${size}" height="${size}" alt="" draggable="false" style="${bg}">`;
+  return `<img class="av art mood-${mood}" src="img/chars/${a.id}/${m}.png${ART_V.has(a.id + '/' + m) ? '?v=' + ART_V.get(a.id + '/' + m) : ''}" width="${size}" height="${size}" alt="" draggable="false" style="${bg}">`;
 }
 /** a: look ({bg, id?, name?}), size in px, full: no tile behind (portrait cards), mood: neutral|happy|smug|worried|angry|shock|sad */
 export function avatar(a, size = 64, mood = 'neutral', full = false) {
