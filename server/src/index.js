@@ -156,7 +156,7 @@ function providers(env) {
     async identify(code, verifier, redirect) {
       const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({ grant_type: 'authorization_code', code, code_verifier: verifier, redirect_uri: redirect, client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET }) });
-      if (!r.ok) throw new Error('google token ' + r.status);
+      if (!r.ok) throw new Error('google token ' + r.status + ' ' + (await r.text()).slice(0, 200));
       const { id_token } = await r.json();
       // straight from Google's token endpoint over TLS, so the claims can be read without a signature check (OIDC 3.1.3.7)
       const c = JSON.parse(new TextDecoder().decode(unb64u(String(id_token).split('.')[1] || '')));

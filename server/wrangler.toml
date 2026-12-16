@@ -24,6 +24,6 @@ new_sqlite_classes = ["Room"]
 enabled = true
 
 # "Continue with Google" turns on once both are set:
-#   GOOGLE_CLIENT_ID below (public), and the secret with:  npx wrangler@4 secret put GOOGLE_CLIENT_SECRET
+#   GOOGLE_CLIENT_ID below (public), and the secret with:  powershell -File set-google-secret.ps1
 [vars]
 GOOGLE_CLIENT_ID = "22328144470-r0d4fbftpslf8i17sh4bp5h28arvrike.apps.googleusercontent.com"
