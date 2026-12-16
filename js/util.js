@@ -167,7 +167,7 @@ const listing = async url => { try { const r = await fetchRetry(url); return r.o
 export async function loadArt(ids) {
   const want = new Set(ids);
   try {
-    const r = await fetchRetry('img/chars/manifest.json');
+    const r = await fetchRetry('img/chars/manifest.json', { cache: 'no-cache' }) /* new characters show up straight after a deploy */;
     if (r.ok) {
       for (const [id, moods] of Object.entries(await r.json())) if (want.has(id) && moods.includes('neutral')) ART.set(id, new Set(moods));
       return;
