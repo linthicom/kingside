@@ -251,6 +251,8 @@ export class Board {
     d.el.classList.remove('drag'); this.b.classList.remove('dragging');
     if (this.pcs[d.from]?.el === d.el) this._place(d.el, d.from, animate);
   }
+  /** stop holding a piece: it glides back to its square and nothing stays selected */
+  _cancelDrag() { this._dropDrag(true); this.sel = null; this._hl(); }
   /** a move that isn't allowed: flash the king if you're in check, so it's clear why */
   _nope() {
     if (!this.check || !this.movable) return;
@@ -267,9 +269,9 @@ export class Board {
       if (this.promo.classList.contains('on')) return;
       const sq = this._sqAt(e); if (!sq) return;
       if (e.button === 2) {
-        // right-click: cancels premoves, otherwise starts an arrow (drag) or a square highlight (release in place)
+        // right-click: drops a held piece back home, cancels premoves, otherwise starts an arrow (drag) or a square highlight (release in place)
+        if (this.drag) { this._cancelDrag(); return; }
         if (this.premoves.length) { this.cancelPremoves(); return; }
-        if (this.drag) { this._dropDrag(false); this.sel = null; this._hl(); }
         rs = sq; this.drawing = { from: sq, to: null, c: shapeColor(e) }; this._preview();
         this.b.setPointerCapture(e.pointerId);
         return;
@@ -299,6 +301,8 @@ export class Board {
         return;
       }
       const d = this.drag; if (!d) return;
+      // right button pressed while a piece is held (browsers report it as a move, not a new pointerdown): put it back, like chess.com
+      if (e.buttons & 2) { this._cancelDrag(); return; }
       if (!d.moved && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > 3) d.moved = true;
       this._follow(e);
       const over = d.moved ? this._sqAt(e) : null;
