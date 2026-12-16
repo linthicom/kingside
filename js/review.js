@@ -143,34 +143,49 @@ async function run(el, S, G, startPly = 0) {
   if (!moves.length) { el.innerHTML = '<div class="note err">This game has no moves to review.</div>'; return; }
   const start = c.getHeaders().FEN || new Chess().fen();
   const fens = [start]; { const r = new Chess(start); for (const m of moves) { r.move(m.san); fens.push(r.fen()); } }
-  const depth = store.get('rvDepth', 16);
+  // Every review starts with a Fast pass so verdicts appear within seconds, then refines to the
+  // chosen depth in the background (Fast: one pass; Normal: Fast, then Normal; Deep: Fast, then Deep).
+  // A.ready: every move has a verdict. A.done: at the chosen depth. A.depth: depth of the last full pass.
+  const target = store.get('rvDepth', 16);
   const key = 'rv:' + G.id;
   const cached = store.get(key, null);
-  const A = { moves, fens, positions: [], R: null, depth, done: false };
-  if (cached && cached.depth >= depth && cached.pos.length === fens.length) { A.positions = cached.pos.map((p, i) => ({ ...p, fen: fens[i] })); A.done = true; }
+  const A = { moves, fens, positions: [], R: null, depth: 0, target, ready: false, done: false };
+  if (cached && cached.pos.length === fens.length) { A.positions = cached.pos.map((p, i) => ({ ...p, fen: fens[i] })); A.depth = cached.depth; A.ready = true; }
+  A.done = A.ready && A.depth >= target;
   await loadBook();
   if (!S.alive || tok !== S.tok) return;
   const classify = () => { const k = A.positions.length; A.R = k ? classifyGame(A.positions, moves.slice(0, k - 1)) : null; };
-  if (A.done) classify();
+  if (A.ready) classify();
   const view = show(el, S, G, A, startPly);
+  if (A.ready) rewards(G, A.R, A.positions);
   if (!A.done) {
     const think = engine('think');
     try { await think.ready; } catch (e) { view.error(`The chess engine couldn’t start. ${e.message}`); return; }
-    const t0 = performance.now(); let lastUpd = 0;
-    for (let i = 0; i < fens.length; i++) {
-      const p = await analysePos(think, fens[i], depth);
-      if (!S.alive || tok !== S.tok || p.aborted) return;
-      A.positions.push(p);
-      const left = (performance.now() - t0) / (i + 1) * (fens.length - i - 1) / 1000;
-      view.progress((i + 1) / fens.length, `Checking move ${Math.ceil(i / 2) || 1} of ${Math.ceil(moves.length / 2)}${i > 3 ? ` · about ${left < 60 ? Math.ceil(left) + ' s' : Math.ceil(left / 60) + ' min'} left` : ''}`);
-      if (performance.now() - lastUpd > 700 && i < fens.length - 1) { classify(); view.update(); lastUpd = performance.now(); }
+    const passes = [...new Set([A.ready ? target : DEPTHS[0][0], target])].filter(d => d > A.depth || !A.ready);
+    for (const depth of passes) {
+      const first = !A.ready, label = DEPTHS.find(x => x[0] === depth)?.[1] || 'depth ' + depth;
+      const t0 = performance.now(); let lastUpd = 0;
+      for (let i = 0; i < fens.length; i++) {
+        const p = await analysePos(think, fens[i], depth);
+        if (!S.alive || tok !== S.tok || p.aborted) return;
+        if (first) A.positions.push(p); else A.positions[i] = p; // a refining pass swaps verdicts in place
+        const left = (performance.now() - t0) / (i + 1) * (fens.length - i - 1) / 1000;
+        const eta = i > 3 ? ` · about ${left < 60 ? Math.ceil(left) + ' s' : Math.ceil(left / 60) + ' min'} left` : '';
+        view.progress((i + 1) / fens.length, (first ? `Quick review · move ${Math.ceil(i / 2) || 1} of ${Math.ceil(moves.length / 2)}` : `Refining to ${label} · move ${Math.ceil(i / 2) || 1} of ${Math.ceil(moves.length / 2)}`) + eta);
+        if (performance.now() - lastUpd > 700 && i < fens.length - 1) { classify(); view.update(); lastUpd = performance.now(); }
+      }
+      A.depth = depth;
+      store.set(key, { depth, pos: A.positions.map(p => ({ lines: p.lines, win: p.win, final: p.final })) });
+      pruneCache(key);
+      classify();
+      if (first) { A.ready = true; rewards(G, A.R, A.positions); }
+      A.done = depth >= target;
+      view.update();
     }
-    store.set(key, { depth, pos: A.positions.map(p => ({ lines: p.lines, win: p.win, final: p.final })) });
-    pruneCache(key);
-    classify();
-    A.done = true;
+    // the saved accuracy follows the deepest verdicts
+    const uc = G.userColor === 'w' || G.userColor === 'b' ? G.userColor : null;
+    if (G.game && uc && A.R) { G.game.acc = A.R.accuracy[uc]; save(); }
   }
-  rewards(G, A.R, A.positions);
   view.update();
 }
 async function analysePos(think, fen, depth) {
@@ -224,7 +239,7 @@ function show(el, S, G, A, startPly = 0) {
   const bottom = uc === 'b' ? 'b' : 'w';
   let ply = Math.max(0, Math.min(n, startPly)), retry = null, shownReady = null;
   const rowAt = k => k ? A.R?.moves[k - 1] || null : null;
-  const ready = k => k ? !!rowAt(k) : A.done; // is there engine data for what go(k) shows?
+  const ready = k => k ? !!rowAt(k) : A.ready; // is there engine data for what go(k) shows?
 
   el.innerHTML = `
   <div class="game rv">
@@ -253,7 +268,7 @@ function show(el, S, G, A, startPly = 0) {
         <button class="btn sm" id="flip">Flip board</button>
         <button class="btn sm" id="analyse">Analyse position</button>
         <button class="btn sm" id="copy">Copy PGN</button>
-        <div class="seg" id="depth" title="Analysis depth">${DEPTHS.map(([d, t]) => `<button data-d="${d}" class="${A.depth === d ? 'on' : ''}">${t}</button>`).join('')}</div>
+        <div class="seg" id="depth" title="Analysis depth">${DEPTHS.map(([d, t]) => `<button data-d="${d}" class="${A.target === d ? 'on' : ''}">${t}</button>`).join('')}</div>
         <button class="btn sm ghost" id="other">Review another game</button>
       </div>
     </aside>
@@ -286,7 +301,7 @@ function show(el, S, G, A, startPly = 0) {
 
   function summary() {
     const box = $('#sum', el);
-    if (!A.done) { box.innerHTML = '<p class="mut small" style="margin:0">Accuracy, the move-class table and phase scores appear when the review finishes.</p>'; return; }
+    if (!A.ready) { box.innerHTML = '<p class="mut small" style="margin:0">Accuracy, the move-class table and phase scores appear in a few seconds, after the quick pass.</p>'; return; }
     const R = A.R, counts = { w: {}, b: {} }; for (const r of R.moves) counts[r.color][r.cls] = (counts[r.color][r.cls] || 0) + 1;
     box.innerHTML = `
       <div class="acc"><div><div class="mut small">${esc(G.white)}</div><div class="box w">${pct(R.accuracy.w)}<small>Accuracy</small></div></div><div class="mut small">vs</div><div><div class="mut small">${esc(G.black)}</div><div class="box b">${pct(R.accuracy.b)}<small>Accuracy</small></div></div></div>
@@ -315,7 +330,7 @@ function show(el, S, G, A, startPly = 0) {
     const box = $('#coach', el);
     if (!row && ply) { box.innerHTML = `<div class="explain"><div class="t">${esc(m.san)}</div>Stockfish hasn’t reached this move yet. Its verdict will appear here in a moment.</div>`; return; }
     if (!row) {
-      if (!A.done) { box.innerHTML = `<div class="explain"><div class="t">${op ? esc(op.name) : 'Let’s look at this game'}</div>Stockfish is checking every move. Step through the game while it works: each move gets its verdict as soon as it’s checked.</div>`; return; }
+      if (!A.ready) { box.innerHTML = `<div class="explain"><div class="t">${op ? esc(op.name) : 'Let’s look at this game'}</div>Stockfish is checking every move. Step through the game while it works: each move gets its verdict as soon as it’s checked.</div>`; return; }
       const R = A.R, a = uc ? R.accuracy[uc] : null;
       const worst = uc ? R.moves.filter(r => r.color === uc && SERIOUS.includes(r.cls)).length : 0;
       box.innerHTML = `<div class="explain"><div class="t">${op ? esc(op.name) : 'Let’s look at this game'}</div>${uc ? `You played with <b>${pct(a)}%</b> accuracy${worst ? ` and made ${worst} serious mistake${worst > 1 ? 's' : ''}. Use “Mistake ▶” to jump to ${worst > 1 ? 'them' : 'it'}` : ' with no serious mistakes. Nicely done'}.` : 'Step through the moves, or jump between the mistakes.'}</div>`;
@@ -363,7 +378,7 @@ function show(el, S, G, A, startPly = 0) {
   const jump = dir => {
     const list = A.R?.moves || [];
     const mine = r => SERIOUS.includes(r.cls) && (!uc || r.color === uc);
-    const more = A.done ? '' : ' yet';
+    const more = A.ready ? '' : ' yet';
     if (dir > 0) { const r = list.find(r => r.i + 1 > ply && mine(r)); if (r) go(r.i + 1); else toast(`No more mistakes after this point${more}`); }
     else { const r = [...list].reverse().find(r => r.i + 1 < ply && mine(r)); if (r) go(r.i + 1); else toast('No earlier mistakes'); }
   };
@@ -377,13 +392,15 @@ function show(el, S, G, A, startPly = 0) {
   $('#copy', el).onclick = () => copyText(G.pgn);
   $('#other', el).onclick = () => { leave(); source(el, S); };
   $('#cancel', el).onclick = () => { leave(); source(el, S); };
-  $$('#depth button', el).forEach(b => b.onclick = () => { if (A.done && +b.dataset.d === A.depth) return; store.set('rvDepth', +b.dataset.d); leave(); run(el, S, G, ply); });
+  $$('#depth button', el).forEach(b => b.onclick = () => { if (+b.dataset.d === A.target) return; store.set('rvDepth', +b.dataset.d); leave(); run(el, S, G, ply); });
   if (S.keys) document.removeEventListener('keydown', S.keys);
   S.keys = e => { if (e.target.closest('input,textarea')) return; if (e.key === 'ArrowLeft') go(ply - 1); if (e.key === 'ArrowRight') go(ply + 1); if (e.key === 'Home') go(0); if (e.key === 'End') go(n); };
   document.addEventListener('keydown', S.keys);
 
   function update() {
-    if (A.done) { $('#pg', el).style.width = '100%'; $('#pgt', el).textContent = `Review complete · depth ${A.depth}`; $('#cancel', el).style.visibility = 'hidden'; }
+    if (A.done) { $('#pg', el).style.width = '100%'; $('#pgt', el).textContent = `Review complete · depth ${A.depth}`; }
+    // once every move has a verdict there's nothing to cancel: refining carries on quietly
+    if (A.ready) $('#cancel', el).style.visibility = 'hidden';
     strips(); moveList(); drawGraph(); summary();
     if (!retry && shownReady !== ready(ply)) go(ply);
   }

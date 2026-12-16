@@ -9,7 +9,7 @@
 
 /* player banners above and below the board: picture, name, captured pieces and clock on one card.
    Fixed height so nothing moves as pieces get captured; the side to move gets an accent edge. */
-.pstrip{box-sizing:border-box;height:60px;padding:0 8px 0 10px;border-radius:10px;background:var(--s2);box-shadow:inset 0 0 0 1px var(--line);transition:box-shadow .15s}
+.pstrip{box-sizing:border-box;height:60px;padding:0 8px 0 10px;border-radius:6px;background:var(--s2);box-shadow:inset 0 0 0 1px var(--line);transition:box-shadow .15s}
 .pstrip:has(.clock.on){box-shadow:inset 3px 0 0 var(--acc),inset 0 0 0 1px var(--line)}
 .pstrip .who{min-width:0;height:100%}
 .pstrip .who>div{min-width:0;display:flex;flex-direction:column;justify-content:center;gap:3px}
@@ -28,7 +28,7 @@
 a.player-id[aria-describedby]{cursor:pointer}
 a.player-id:hover .player-label b{color:var(--acc2)}
 .player-face{position:relative;flex:none}
-.player-face .thinking{position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);padding:4px 6px;gap:3px;background:var(--bg);border-radius:12px}
+.player-face .thinking{position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);padding:4px 6px;gap:3px;background:var(--bg);border-radius:6px}
 .player-face .thinking i{width:5px;height:5px;background:var(--ink)}
 .player-label,.pc-heading{gap:6px}
 .player-id,.player-label{min-width:min-content}
@@ -57,7 +57,7 @@ a.player-id:hover .player-label b{color:var(--acc2)}
 }
 
 /* Anchor to the bar so a long name or a narrow viewport cannot push the card off screen. */
-.player-card{display:none;position:absolute;left:0;top:100%;width:min(312px,100%);padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--s1);box-shadow:0 12px 36px #0009;white-space:normal;font-size:14px;overflow-wrap:anywhere}
+.player-card{display:none;position:absolute;left:0;top:100%;width:min(312px,100%);padding:16px;border:1px solid var(--line);border-radius:6px;background:var(--s1);box-shadow:0 12px 36px #0009;white-space:normal;font-size:14px;overflow-wrap:anywhere}
 #ps-bot .player-card{bottom:100%;top:auto}
 .player-row:not(.dismissed) .player-id:focus-visible+.player-card{display:block}
 /* phones keep :hover stuck on after a tap, which left the card covering the board */

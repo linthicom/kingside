@@ -33,10 +33,16 @@ export const BOTS = [
     say: { greet: ['Let’s get those pawns MOVING. One more rep!'], capture: ['Gains!', 'Pump it!'], lostPiece: ['No pain no gain.'], check: ['Feel the burn, king!'], winning: ['Push! Push! PUSH!'], losing: ['Just a warm-up set.'], win: ['Protein shake on me.'], lose: ['Respect. You crushed leg day.'], draw: ['Rest day.'], userBlunder: ['Skipped a rep there, buddy.'] } }),
   L({ id: 'yosie', name: 'Yosie', rating: 800, tier: 'Beginner', temper: 'sad', bio: 'Works the night shift at a Circle K. Plays chess on her phone between customers. Has not slept since Tuesday.',
     av: { bg: '#3a3548', skin: '#f3dcc8', hair: '#1a1418', shirt: '#2a2228', style: 'long', eyes: 'sleepy', mouth: 'flat', extra: [] },
-    p: { depth: 5, mpv: 35, temp: 160, rnd: 0.06 }, style: { trades: 40, safe: 25, castle: 30 }, think: [1400, 3200],
+    // Modelled on a real 750-835 player's last 40 games (Nov-Dec 2026): 1.c4 in 20 of 20 games as White, always
+    // followed by Nc3 and Nf3; 1...c5 against 1.e4 in 14 of 14 games, nearly always with ...Nc6; ...Nf6 or ...g6
+    // against 1.d4. Castles in 83% of games (around move 10), seldom moves the queen early, plays every game out
+    // (69 plies on average) and only takes back on the same square 29% of the time, so no trade-hunting.
+    p: { depth: 5, mpv: 35, temp: 160, rnd: 0.06 }, style: { castle: 30, safe: 25, knights: 15, queen: -20 }, think: [1400, 3200],
     rep: {
-      w: ['c4 e5 Nc3 Nf6 g3 d5 cxd5', 'c4 c5 Nc3 Nc6 g3', 'c4 Nf6 Nc3 e6 Nf3', 'c4 e6 Nc3 d5 d4', 'c4 d5 cxd5'],
-      b: ['e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 Nc6', 'e4 c5 Nc3 Nc6 g3 g6', 'e4 c5 c3 Nf6', 'e4 c5 d4 cxd4', 'd4 d5'],
+      w: ['c4 e5 Nc3 Nc6 Nf3 Nf6', 'c4 e5 Nc3 Bc5 Nf3', 'c4 e5 Nc3 d6 Nf3', 'c4 e5 Nc3 Nf6 Nf3', 'c4 c6 Nc3 d5 cxd5 cxd5', 'c4 c6 Nc3 Nf6 Nf3',
+        'c4 e6 Nc3 c5 Nf3', 'c4 c5 Nc3 Nc6 Nf3', 'c4 Nf6 Nc3 e6 Nf3', 'c4 d5 cxd5 Qxd5 Nc3'],
+      b: ['e4 c5 Nf3 Nc6 Bc4 e6', 'e4 c5 Nc3 Nc6 Nf3 Nf6', 'e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 Nf6 Nc3', 'e4 c5 f4 Nc6 Nf3 g6', 'e4 c5 c3 Nc6 Nf3 g6',
+        'e4 c5 Bc4 Nc6', 'e4 c5 Nf3 Nc6 Nc3 Nf6', 'd4 Nf6', 'd4 g6', 'e3 c5', 'd3 g6', 'c4 c5', 'Nf3 c5'],
       fixedFirst: true,
     },
     plays: 'English Opening · Sicilian Defence',
@@ -104,7 +110,13 @@ export const BOTS = [
 ];
 
 // ---------- History's greats: cartoon leaders with big egos ----------
-const T = [[250, 2, 40, 420, .25], [400, 3, 40, 300, .15], [550, 4, 40, 230, .1], [700, 5, 40, 180, .07], [850, 5, 30, 140, .05], [1000, 6, 30, 105, .03], [1150, 7, 25, 85, .02], [1300, 8, 14, 62, .01], [1450, 9, 10, 46, 0], [1600, 10, 8, 34, 0], [1800, 11, 8, 26, 0], [2000, 12, 6, 18, 0], [2200, 14, 5, 11, 0], [2400, 16, 4, 6, 0], [2700, 18, 3, 2, 0]];
+// Strength by rating: [from rating, search depth, MultiPV, softmax temperature (cp), chance of a random move].
+// Calibrated in Dec 2026 with tools/bot-lab.mjs: games against Stockfish at the same UCI_Elo, every move scored
+// by a depth-14 referee, aiming at human average centipawn loss (about 100 at 1000, 65 at 1500, 42 at 2000,
+// 26 at 2300, 19 at 2600, 15 at 2750). The old table played 500-1000 points above the label from 1500 up.
+const T = [[250, 1, 64, 480, .3], [400, 2, 64, 380, .22], [550, 2, 64, 320, .18], [700, 3, 64, 260, .15], [850, 3, 64, 230, .12], [1000, 3, 64, 190, .09],
+  [1150, 4, 64, 140, .06], [1300, 5, 64, 105, .04], [1450, 6, 64, 75, .025], [1600, 6, 64, 62, .02], [1800, 7, 64, 45, .012], [2000, 8, 32, 40, .01],
+  [2200, 9, 16, 32, .007], [2400, 9, 16, 26, .005], [2600, 10, 10, 22, .003], [2700, 11, 8, 15, 0]];
 export const tune = r => { let row = T[0]; for (const t of T) if (r >= t[0]) row = t; return { depth: row[1], mpv: row[2], temp: row[3], rnd: row[4] }; };
 const LEADERS = [
   { id: 'victoria', name: 'Queen Victoria', rating: 600, temper: 'angry', bio: 'Ruled an empire for 63 years. Has never once been amused, and will not start now.',
@@ -213,9 +225,11 @@ const LEADERS = [
     plays: 'Catalan · Berlin Defence · Nimzo-Indian · anything, really', traits: ['Endgame grinder','Squeezes tiny edges','Never gets tired'],
     say: { greet: ["Let’s see how long you last.","Pick any opening. It doesn’t matter."], capture: ["Thanks.","Sure."], lostPiece: ["Fine. The endgame is mine anyway.","Doesn’t matter."], check: ["Check.","Check."], winning: ["Slightly better. That’s all I need.","It’s just a matter of time now."], losing: ["Hm. I’m playing badly.","Okay. Now I’m paying attention."], cope: ["Endgames are long. I’m patient.","I’ve won worse than this. Many times."], insult: ["That’s… a move.","Hm. Okay."], win: ["Good game.","Equal position. Then it wasn’t."], lose: ["…Again. Right now.","Well played. That doesn’t happen."], draw: ["A draw? I’d have kept going. I always keep going."], userBlunder: ["That doesn’t work.","And that’s it."], book: ["The {opening}. Sure. I play everything."], idle: ["I could do this blindfolded. I have.","Take your time. You’ll still lose the endgame.","Nobody has ever been rated higher.","…"], respect: ["Nice.","Huh. Good move, actually."] } },
 ];
-for (const l of LEADERS) { l.tier = 'Legends'; l.p = tune(l.rating); if (l.rating < 2200) { l.p.mpv = 64; l.p.temp = Math.round(l.p.temp * 0.8); } } // every legal move gets scored, so a style move just outside the engine's top few still counts
+for (const l of LEADERS) l.tier = 'Legends';
 
 BOTS.push(...LEADERS);
+// every character's strength comes from the calibrated table (the unrestricted engine keeps its fixed think time)
+for (const b of BOTS) if (!b.p?.movetime) b.p = tune(b.rating);
 for (const b of BOTS) { b.av.id = b.id; b.av.temper = b.temper; } // lets avatar() find painted portraits in img/chars/<id>/
 export const TIERS = ['Legends', 'Beginner', 'Intermediate', 'Advanced', 'Master', 'Boss'];
 export const botById = id => BOTS.find(b => b.id === id) || BOTS[0];
@@ -350,7 +364,14 @@ export async function botMove(eng, chess, bot) {
   // stronger bots wander through general opening theory too, leaning towards moves that suit them
   if (ply < 12 && bot.rating >= 800 && Math.random() < 0.7) {
     const bm = bookMoves(chess).map(x => ({ x, m: legal.find(l => uciOf(l) === x.uci) })).filter(o => o.m);
-    if (bm.length) return { uci: weightedPick(bm, bm.map(o => Math.exp(Math.max(-100, Math.min(200, styleBonus(bot, chess, o.m, ply))) / 60))).x.uci, book: true };
+    // the book names every opening ever played, 1.f3 and 1...g5 included: a quick look drops the ones that are
+    // too weak for this bot (a 2600 keeps only sound moves, a beginner keeps almost everything)
+    if (bm.length) {
+      const chk = await eng.analyse(chess.fen(), { depth: 8, multipv: Math.min(legal.length, 40) });
+      const side = chess.turn() === 'w' ? 1 : -1, cp = new Map(chk.lines.map(l => [l.move, side * scoreW(l)]));
+      const top = Math.max(...cp.values()), ok = bm.filter(o => cp.has(o.x.uci) && cp.get(o.x.uci) >= top - tolerance(bot.rating));
+      if (ok.length) return { uci: weightedPick(ok, ok.map(o => Math.exp(Math.max(-100, Math.min(200, styleBonus(bot, chess, o.m, ply))) / 60))).x.uci, book: true };
+    }
   }
   const P = bot.p;
   if (P.movetime) { const r = await eng.analyse(chess.fen(), { movetime: P.movetime }); return { uci: r.best, lines: r.lines, evalW: scoreW(r.lines[0]) }; }

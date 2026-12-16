@@ -32,7 +32,7 @@ export function myCard() {
     name: cleanName(P.profile.name), code: P.profile.code, lvl: level(), xp: P.xp,
     games: g.length, w: g.filter(x => x.out === 'win').length, l: g.filter(x => x.out === 'loss').length, d: g.filter(x => x.out === 'draw').length,
     pz: Math.round(P.puzzle.rating), solved: P.puzzle.solved, rush: P.puzzle.rushBest,
-    accent: settings.accent || 'orange', theme: settings.theme, lichess: P.profile.lichess || '', ts: Date.now(),
+    accent: settings.accent || 'green', theme: settings.theme, lichess: P.profile.lichess || '', ts: Date.now(),
   };
 }
 export function encodeCard(c) {

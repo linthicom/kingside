@@ -12,7 +12,7 @@ export const ACCENTS = [
   { id: 'blue', name: 'Blue', hex: '#3d7fe0', rgb: '61 127 224' },
 ];
 export function applyAccent(id = settings.accent) {
-  const a = ACCENTS.find(x => x.id === id) || ACCENTS[0], r = document.documentElement.style;
+  const a = ACCENTS.find(x => x.id === id) || ACCENTS[3], r = document.documentElement.style;
   r.setProperty('--acc', a.hex); r.setProperty('--acc-rgb', a.rgb);
 }
 applyAccent(); applySettings();

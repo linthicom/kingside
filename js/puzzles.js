@@ -173,7 +173,9 @@ export async function mount(el) {
     S.chess = new Chess(p.fen);
     S.solver = p.last ? (S.chess.turn() === 'w' ? 'b' : 'w') : S.chess.turn();
     board.setOrientation(S.solver);
-    board.set({ fen: p.fen, last: null, check: kingSq(S.chess), movable: null, dests: new Map(), arrows: [], marks: [], badge: null, animate: false, clearUser: true });
+    board.cancelPremoves();
+    // you can pick a piece up (as a premove) while the opponent's move is still coming in
+    board.set({ fen: p.fen, last: null, check: kingSq(S.chess), movable: null, premovable: S.solver, dests: new Map(), arrows: [], marks: [], badge: null, animate: false, clearUser: true });
     const side = S.solver === 'w' ? 'White' : 'Black';
     const task = p.mistake ? 'Find a better move than the one you played.' : p.mateIn ? `Find mate in ${p.mateIn}.` : 'Find the best move.';
     if (p.last) {
@@ -341,6 +343,7 @@ export async function mount(el) {
 
 
   function wrong(fenBefore) {
+    board.cancelPremoves();
     const first = !S.counted;
     S.failed = true; result(false);
     sound.bad();
@@ -350,6 +353,7 @@ export async function mount(el) {
     setTimeout(() => { if (tok !== S.tok) return; S.chess.load(fenBefore); board.set({ fen: fenBefore, check: kingSq(S.chess), last: null }); arm(); }, 600);
   }
   function solved() {
+    board.set({ premovable: null });
     S.done = true; disarm();
     const clean = !S.counted;
     result(true);

@@ -3,7 +3,7 @@
 /* ---------- avatar placeholder: the character's initial in their colour (util.js avatar()) ---------- */
 .av-ph{--c:#5a5048;--fg:#fff8ef;width:var(--s,64px);height:var(--s,64px);container-type:size;aspect-ratio:1;display:grid;place-items:center;user-select:none;pointer-events:none}
 .av-ph>b{display:grid;place-items:center;width:100%;height:100%;border-radius:inherit;color:var(--fg);
-  background:linear-gradient(160deg,color-mix(in srgb,var(--c) 82%,#fff) 0%,var(--c) 48%,color-mix(in srgb,var(--c) 82%,#000) 100%);
+  background:var(--c);
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);font:600 52cqmin/1 var(--serif);letter-spacing:-.02em;font-optical-sizing:auto}
 /* full: used inside portrait cards and the character stage, which already paint the colour behind */
 .av-ph.full>b{width:58%;height:58%;border-radius:50%;font-size:30cqmin;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),0 14px 30px -10px rgba(0,0,0,.65)}
@@ -11,9 +11,9 @@
 
 /* ---------- setup: play as ---------- */
 .sides{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.sides button{display:grid;justify-items:center;gap:6px;padding:8px 8px 7px;border:0;border-radius:12px;background:var(--bg);color:var(--mut);
+.sides button{display:grid;justify-items:center;gap:6px;padding:8px 8px 7px;border:0;border-radius:6px;background:var(--bg);color:var(--mut);
   box-shadow:inset 0 0 0 1px var(--line);transition:background .15s,color .15s,box-shadow .15s}
-.sides .sw{--lt:#ecdcc0;--dk:#5a4535;position:relative;display:block;width:100%;aspect-ratio:1.35;border-radius:8px;overflow:hidden;
+.sides .sw{--lt:#ecdcc0;--dk:#5a4535;position:relative;display:block;width:100%;aspect-ratio:1.35;border-radius:6px;overflow:hidden;
   box-shadow:inset 0 0 0 1px rgba(0,0,0,.25);transition:filter .15s}
 .side-w .sw{background:var(--lt)}
 .side-b .sw{background:var(--dk)}
@@ -32,10 +32,10 @@
 .sides button.on .sw{filter:none}
 
 /* ---------- setup: time control, grouped ---------- */
-.tcs{display:grid;gap:6px;background:var(--bg);padding:8px;border-radius:12px}
+.tcs{display:grid;gap:6px;background:var(--bg);padding:8px;border-radius:6px}
 .tc-cat{display:grid;grid-template-columns:74px repeat(4,minmax(0,1fr));gap:4px;align-items:center}
 .tc-cat h4{margin:0;font:600 11px/1 Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
-.tc-cat button{min-height:34px;padding:0 4px;border:0;border-radius:8px;background:transparent;color:var(--mut);font-weight:600;font-size:13px;
+.tc-cat button{min-height:34px;padding:0 4px;border:0;border-radius:6px;background:transparent;color:var(--mut);font-weight:600;font-size:13px;
   font-variant-numeric:tabular-nums;white-space:nowrap;box-shadow:inset 0 0 0 1px var(--line);transition:background .15s,color .15s,box-shadow .15s}
 .tc-cat button:hover{color:var(--ink);background:var(--s2)}
 .tc-cat button.on{background:var(--s3);color:var(--ink);box-shadow:inset 0 0 0 2px var(--acc)}
