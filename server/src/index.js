@@ -252,7 +252,8 @@ async function route(req, env, url) {
     const sub = String(who.sub).slice(0, 200);
     const me = await currentUser(env, req);
     const linked = await env.DB.prepare('SELECT user_id FROM identities WHERE provider = ? AND sub = ?').bind(a[1], sub).first();
-    if (mode === 'link' && me) {
+    // signed in already: a new outside account gets linked to this one rather than starting a second player
+    if (me && (mode === 'link' || !linked)) {
       if (linked && linked.user_id !== me.id) return fail('taken');
       if (!linked) await env.DB.prepare('INSERT INTO identities (provider, sub, user_id, created) VALUES (?, ?, ?, ?)').bind(a[1], sub, me.id, Date.now()).run();
       return redirectApp(url, 'profile', [clear]);

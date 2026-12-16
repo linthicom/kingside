@@ -191,7 +191,8 @@ export async function signOut() {
 export function mountSignin(el, arg, query) {
   const err = ERRS[new URLSearchParams(query || '').get('err')] || '';
   history.replaceState(null, '', '#profile'); app.route();
-  setTimeout(() => signInDialog({ error: err }), 0);
+  // wait until we know which sign-in options are on (Google, Lichess) before showing the box
+  (async () => { for (let i = 0; i < 40 && !acct.ready; i++) await new Promise(r => setTimeout(r, 100)); if (!acct.user) signInDialog({ error: err }); })();
 }
 /** #welcome: first time with Google or Lichess, pick a username */
 export async function mountWelcome(el) {
