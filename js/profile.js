@@ -122,6 +122,7 @@ export function mountCard(el, arg) {
 // ---------- the profile page ----------
 export function mount(el) {
   ensureProfile();
+  let unsubAcct = null;
   const render = () => {
     const l = level(), a = xpFor(l), b = xpFor(l + 1), pct = Math.round((P.xp - a) / (b - a) * 100);
     const g = P.games, wins = g.filter(x => x.out === 'win').length, losses = g.filter(x => x.out === 'loss').length, draws = g.filter(x => x.out === 'draw').length;
@@ -129,6 +130,7 @@ export function mount(el) {
     const link = shareLink(myCard());
     el.innerHTML = `
     <div class="pf">
+      <section class="card pf-acct" id="pf-acct"></section>
       <section class="card pf-hd">
         <a class="pf-mypic" href="#profile" title="Change your picture" id="pf-mypic">${myPic(72) || avatar({ name: P.profile.name || 'You', bg: '#4c9a52' }, 72)}</a>
         <div class="pf-lvl"><span class="ring" style="--p:${pct}"><b>${l}</b></span></div>
@@ -222,7 +224,7 @@ export function mount(el) {
         </div>
         <div class="card" style="margin-top:16px">
           <div class="row" style="justify-content:space-between">
-            <div><b>Your data</b><div class="mut small">Everything is saved in this browser only.</div></div>
+            <div><b>Your data</b><div class="mut small">Saved in this browser, and to your account when you’re signed in.</div></div>
             <div class="row"><button class="btn sm" id="exp">Copy backup</button><button class="btn sm" id="imp">Restore backup</button><button class="btn sm" id="reset" style="color:var(--bad)">Reset progress</button></div>
           </div>
         </div>
@@ -231,6 +233,7 @@ export function mount(el) {
 
     gameRows($('#hist', el), P.games);
     friends();
+    import('./player.js').then(m => { unsubAcct?.(); if ($('#pf-acct', el)) unsubAcct = m.mountAccountCard($('#pf-acct', el)); }).catch(() => { $('#pf-acct', el)?.remove(); });
     const snd = $('#pf-snd', el);
     import('./sound-settings.js').then(m => { if (!snd.isConnected || typeof m.mountSoundSettings !== 'function') return; snd.innerHTML = ''; m.mountSoundSettings(snd); }).catch(() => { });
 
@@ -352,4 +355,5 @@ export function mount(el) {
     });
   };
   render();
+  return () => unsubAcct?.();
 }

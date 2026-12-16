@@ -102,7 +102,7 @@ export class Room {
       const g = this.g;
       let seat = null, issued = null;
       if (secret) { const h = await sha(secret); for (const c of ['w', 'b']) if (g.seats[c]?.hash === h) seat = c; }
-      if (!seat && !g.result) {
+      if (!seat && !g.result && !url.searchParams.get('watch')) {
         const free = !g.seats.w ? 'w' : !g.seats.b ? 'b' : null;
         if (free) {
           issued = b64u(crypto.getRandomValues(new Uint8Array(24)));

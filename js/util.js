@@ -48,7 +48,8 @@ export function fmtClock(ms) {
 const DEF = { accent: 'green', theme: 'walnut', sound: true, soundPack: 'wood', volume: 0.6, coords: true, dots: true, autoQueen: false, anim: 160, evalBar: true };
 export const settings = Object.assign({}, DEF, store.get('settings', {}));
 if (!settings.v2) { if (settings.accent === 'orange') settings.accent = 'green'; settings.v2 = 1; store.set('settings', settings); }
-export function saveSettings() { store.set('settings', settings); applySettings(); }
+export const settingsHooks = []; // account.js pushes changes to the cloud save
+export function saveSettings() { store.set('settings', settings); applySettings(); for (const f of settingsHooks) f(); }
 export function applySettings() {
   document.body.className = document.body.className.replace(/\bth-\S+/g, '').trim() + ' th-' + settings.theme;
   document.documentElement.style.setProperty('--anim', settings.anim + 'ms');

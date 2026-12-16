@@ -32,18 +32,23 @@ const ROUTES = {
   new: async el => (await import('./news.js')).mount(el),
   profile: async el => (await import('./profile.js')).mount(el),
   u: async (el, arg) => (await import('./profile.js')).mountCard(el, arg),
+  player: async (el, arg) => (await import('./player.js')).mount(el, arg),
+  friend: async (el, arg) => (await import('./friend.js')).mount(el, arg),
+  signin: async (el, arg, q) => (await import('./account.js')).mountSignin(el, arg, q),
+  welcome: async el => (await import('./account.js')).mountWelcome(el),
 };
 let cleanup = null, current = null;
 async function route() {
-  const [name, ...rest] = (location.hash.slice(1) || 'home').split('/'), arg = rest.join('/');
+  const [h, q = ''] = (location.hash.slice(1) || 'home').split('?');
+  const [name, ...rest] = h.split('/'), arg = rest.join('/');
   const r = ROUTES[name] ? name : 'home';
   if (cleanup) { try { cleanup(); } catch { } cleanup = null; }
   if (current === 'game' || r !== 'game') { try { (await import('./play.js')).cleanupGame(); } catch { } }
   current = r;
-  $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.r === r || (r === 'game' && a.dataset.r === 'play') || (r === 'u' && a.dataset.r === 'profile')));
+  $$('#nav a').forEach(a => a.classList.toggle('on', a.dataset.r === r || (r === 'game' && a.dataset.r === 'play') || ((r === 'u' || r === 'player' || r === 'welcome') && a.dataset.r === 'profile') || (r === 'friend' && a.dataset.r === 'play')));
   const el = $('#view'); el.innerHTML = '';
   window.scrollTo(0, 0);
-  try { const c = await ROUTES[r](el, arg); if (typeof c === 'function') cleanup = c; }
+  try { const c = await ROUTES[r](el, arg, q); if (typeof c === 'function') cleanup = c; }
   catch (e) { console.error(e); el.innerHTML = `<div class="note err"><b>Something went wrong loading this page.</b> ${esc(e.message)}</div>`; }
 }
 export function setCleanup(fn) { cleanup = fn; }
@@ -173,6 +178,7 @@ async function start(data) {
   try { const { BOTS } = await import('./bots.js'); await loadArt(BOTS.map(b => b.id)); } catch { }
   window.addEventListener('hashchange', route);
   route();
+  import('./account.js').then(m => { m.setAvatarFn(avatar); return m.initAccount(); }).catch(e => console.warn('accounts unavailable', e));
 }
 window.claude?.hot?.snapshot?.(() => ({ game: app.game }));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});

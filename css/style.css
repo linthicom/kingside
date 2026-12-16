@@ -544,3 +544,61 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .pf-pic.on{box-shadow:0 0 0 2px var(--acc)}
 .av.upic{border-radius:50%;object-fit:cover}
 .pf-up{cursor:pointer}
+
+/* ---------- accounts ---------- */
+.acct{flex:none;display:flex;align-items:center}
+.acct:empty{display:none}
+.acct-me{display:block;width:34px;height:34px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 2px var(--line)}
+.acct-me .av,.acct-me img{width:100%;height:100%;display:block;object-fit:cover}
+.av.upic{border-radius:50%;object-fit:cover}
+.oauth{display:grid;gap:8px}
+.oauth .btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:12px}
+.oa-ic{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#fff;color:#222;font:800 13px var(--sans,system-ui)}
+.oa-g .oa-ic{color:#4285f4}
+.or{display:flex;align-items:center;gap:10px;margin:14px 0;color:var(--dim);font-size:13px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.af{display:grid;gap:12px}
+.af label,.pa-row{display:grid;gap:6px}
+.af label>span,.pa-row>.pf-k{font-size:13px;color:var(--mut);font-weight:600}
+.af input,.pa-f input,.pa-f select,.pa-f textarea,.pa-row input,.pf-cardpage input[type=search]{width:100%;box-sizing:border-box;background:var(--s2);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font:inherit}
+.pa-f textarea{resize:vertical;min-height:72px}
+.linkbtn{background:none;border:0;padding:0;color:var(--acc);font:inherit;cursor:pointer;text-decoration:underline}
+.pf-acct{margin-bottom:16px}
+.pa-out{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.pa-hd{display:flex;gap:14px;align-items:center;margin-bottom:16px}
+.pa-pic{width:72px;height:72px;border-radius:50%;overflow:hidden;flex:none;background:var(--s2)}
+.pa-pic .av,.pa-pic img{width:100%;height:100%;object-fit:cover}
+.pa-f{display:grid;gap:14px}
+.pa-f select{width:auto;max-width:100%}
+.pa-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.pa-grid select{width:100%}
+.pa-sec{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+.pa-sec summary{cursor:pointer;font-weight:700}
+.pa-methods{display:grid;gap:8px;margin:12px 0}
+.pa-m{display:grid;grid-template-columns:100px 1fr auto;gap:10px;align-items:center;background:var(--s2);border-radius:6px;padding:8px 12px}
+
+/* public player page */
+.pl{display:grid;gap:8px}
+.pl-hd{display:grid;grid-template-columns:auto 1fr auto;gap:20px;align-items:start}
+.pl-pic{width:112px;height:112px;border-radius:50%;overflow:hidden;background:var(--s2)}
+.pl-pic .av,.pl-pic img{width:100%;height:100%;object-fit:cover}
+.pl-who h1{margin:0 0 4px;font-size:30px;word-break:break-word}
+.pl-bio{white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0 0;max-width:60ch}
+.pl-links{margin-top:14px}
+.pl-fav{display:grid;justify-items:center;gap:4px;text-decoration:none;color:var(--ink);background:var(--s2);border-radius:8px;padding:10px 14px;text-align:center}
+.pl-fav .k{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim)}
+.beaten>span{display:block;border-radius:12%}
+.beaten>span:not(.got){filter:grayscale(1) brightness(.55);opacity:.7}
+.beaten>span.got{box-shadow:0 0 0 2px var(--acc2)}
+.pl-flag{width:28px;height:auto;vertical-align:middle;margin-left:6px;border-radius:3px}
+@media(max-width:700px){.pl-hd{grid-template-columns:1fr;justify-items:center;text-align:center}.pl-links{justify-content:center}.pl-bio{margin-inline:auto}}
+
+/* friend games */
+.fr-online .art{display:grid;place-items:center}
+.fr-ic{font-size:64px;line-height:1;color:#fff;opacity:.9}
+.seg.wrap{flex-wrap:wrap}
+.fchat-log{max-height:180px;overflow:auto;display:grid;gap:4px;margin-bottom:8px;font-size:14px;overflow-wrap:anywhere}
+.fc b{color:var(--mut);font-weight:700;margin-right:4px}
+.fc.me b{color:var(--acc)}
+#inv{min-width:0;flex:1;background:var(--s2);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font:inherit;font-size:13px}
+#chat-in{flex:1;min-width:0;background:var(--s2);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font:inherit}

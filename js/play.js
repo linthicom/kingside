@@ -32,7 +32,7 @@ export function mountSetup(el) {
     <div class="setup">
       <div>
         ${TIERS.map(t => { const list = BOTS.filter(x => x.tier === t.name); return !list.length ? '' : `<div class="tier"><h3>${t.name} <span class="dim">· ${t.range}</span></h3><div class="bots">${list.map(x => card(x, won[x.id], x.id === prefs.bot)).join('')}</div></div>`; }).join('')}
-        <div class="tier"><h3>Local</h3><div class="bots">${card(FRIEND, false, prefs.bot === 'friend')}</div></div>
+        <div class="tier"><h3>Play a friend</h3><div class="bots">${card(FRIEND, false, prefs.bot === 'friend')}<button class="bot fr-online" id="fr-online" type="button" style="--c:#3d7fe0"><div class="art"><span class="fr-ic" aria-hidden="true">⇄</span></div><div class="meta"><b>Friend online</b><span class="rt">Send a link</span></div></button></div></div>
       </div>
       <div class="mbar" role="region" aria-label="Selected character">
         <button class="who" id="m-opts" aria-label="Options for ${esc(b.name)}">${avatar(b.av, 44, 'neutral')}<span><b>${esc(b.name)}</b><span class="mut small">${b.rating ? `${b.rating} · ${b.tier}` : 'Pass and play'}</span></span></button>
@@ -58,7 +58,8 @@ export function mountSetup(el) {
       </aside>
     </div>`;
     // picking a character never moves the page: on a phone the bar at the bottom updates instead
-    $$('.bot', el).forEach(x => x.onclick = () => { prefs.bot = x.dataset.id; store.set('playPrefs', prefs); render(); });
+    $('#fr-online', el).onclick = async () => (await import('./friend.js')).newGameDialog();
+    $$('.bot[data-id]', el).forEach(x => x.onclick = () => { prefs.bot = x.dataset.id; store.set('playPrefs', prefs); render(); });
     const setSheet = open => { sheet = open; $('.pick', el).classList.toggle('open', open); $('#pick-bg', el).hidden = !open; };
     $('#m-opts', el).onclick = () => setSheet(true);
     $('#pick-shut', el).onclick = $('#pick-bg', el).onclick = () => setSheet(false);

@@ -15,7 +15,8 @@ for (const k of Object.keys(DEF)) if (P[k] == null) P[k] = structuredClone(DEF[k
   }
   if (!Number.isFinite(old.vol)) pz.vol = 0.06;
 }
-export const save = () => { store.set('progress', P); renderLevel(); };
+export const saveHooks = []; // account.js pushes changes to the cloud save
+export const save = () => { store.set('progress', P); renderLevel(); for (const f of saveHooks) f(); };
 
 export const TITLES = [[1, 'Pawn'], [3, 'Knight'], [6, 'Bishop'], [10, 'Rook'], [15, 'Queen'], [21, 'King'], [30, 'Grandmaster']];
 export const xpFor = lvl => 60 * (lvl - 1) * lvl; // total xp to reach level
