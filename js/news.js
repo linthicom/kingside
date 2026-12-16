@@ -2,6 +2,9 @@
 import { esc, store } from './util.js';
 
 export const NEWS = [
+  { id: '2026-12-15d', date: 'December 15, 2026', title: 'Meet Kittyheimer',
+    items: ['A new 1900 character: a Scottish Fold with a taste for offbeat but sound openings.',
+      'He answers 1.d4, 1.c4 and 1.Nf3 with the Dutch, meets 1.e4 with Alekhine’s Defence, and opens with Bird’s 1.f4 as White.'] },
   { id: '2026-12-15c', date: 'December 15, 2026', title: 'Live events, profile pictures and fair play',
     items: ['Events: follow tournaments being played right now, with standings and every game one tap from a full review.',
       'Pick a profile picture: any character’s portrait, or a photo of your own (it stays on this device).',
