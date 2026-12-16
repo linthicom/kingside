@@ -54,11 +54,11 @@ export class Room {
   end(winner, reason) { const g = this.g; g.result = { winner, reason }; g.drawOffer = null; g.touched = Date.now(); }
 
   view(seat) {
-    const g = this.g, online = { w: this.ctx.getWebSockets('w').length > 0, b: this.ctx.getWebSockets('b').length > 0 };
+    const g = this.g, open = tag => this.ctx.getWebSockets(tag).filter(w => w.readyState === 1), online = { w: open('w').length > 0, b: open('b').length > 0 }; // a closing socket still counts until it's gone
     return {
       t: 'state', id: g.id, you: seat, tc: g.tc, moves: g.moves, clock: this.clocks(), now: Date.now(), running: !!(g.tc && !g.result && g.moves.length >= 2),
       players: { w: g.seats.w ? { name: g.seats.w.name, user: g.seats.w.user, online: online.w } : null, b: g.seats.b ? { name: g.seats.b.name, user: g.seats.b.user, online: online.b } : null },
-      result: g.result, drawOffer: g.drawOffer, rematch: g.rematch, next: g.next || null, chat: g.chat.slice(-30), watchers: this.ctx.getWebSockets('watch').length,
+      result: g.result, drawOffer: g.drawOffer, rematch: g.rematch, next: g.next || null, chat: g.chat.slice(-30), watchers: open('watch').length,
     };
   }
   broadcast() {
