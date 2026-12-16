@@ -1,5 +1,5 @@
 // App shell: router, home dashboard, boot.
-import { $, $$, esc, store, avatar, applySettings, fmtDate, loadArt, charCard, settings } from './util.js';
+import { $, $$, esc, store, avatar, applySettings, fmtDate, loadArt, charCard, settings, ART } from './util.js';
 import { P, renderLevel, level, title, xpFor, streakNow, ACH } from './progress.js';
 
 // site accent colour (picked on the profile page); applied as soon as this module runs
@@ -50,7 +50,8 @@ export function setCleanup(fn) { cleanup = fn; }
 async function mountHome(el) {
   const { BOTS } = await import('./bots.js');
   const legends = BOTS.filter(b => b.tier === 'Legends');
-  const cast = ['caesar', 'cleopatra', 'bismarck', 'napoleon', 'genghis'].map(id => BOTS.find(b => b.id === id));
+  // the hero carousel: every character with a painted portrait, history's greats first
+  const cast = [...legends, ...BOTS.filter(b => b.tier !== 'Legends')].filter(b => ART.has(b.id));
   const lvl = level(), a = xpFor(lvl), b = xpFor(lvl + 1);
   const wins = P.games.filter(g => g.out === 'win').length;
   const next = BOTS.find(x => !P.botWins[x.id] && x.tier !== 'Boss') || BOTS[0];
@@ -69,8 +70,9 @@ async function mountHome(el) {
       </div>
     </div>
     <div class="lineup">
-      <div class="glow"></div><div class="floor"></div>
-      <div class="cast">${cast.map((c, i) => `<a href="#play" data-bot="${c.id}" title="${esc(c.name)} · ${c.rating}" class="char idle" style="width:${i === 2 ? 34 : 23}%;height:auto;z-index:${i === 2 ? 3 : 1}">${avatar(c.av, 240, moods[i], true)}</a>`).join('')}</div>
+      <div class="floor"></div>
+      <div class="cap" id="cap" aria-live="polite"></div>
+      <div class="cast" id="cast" aria-label="Characters: drag or swipe to browse"><div class="track">${[...cast, ...cast].map((c, i) => `<a href="#play" data-bot="${c.id}" title="${esc(c.name)} · ${c.rating}" class="char idle" draggable="false"${i >= cast.length ? ' aria-hidden="true" tabindex="-1"' : ''}>${avatar(c.av, 240, moods[i % moods.length], true)}</a>`).join('')}</div>
     </div>
   </section>
   <section class="sec">
@@ -88,9 +90,69 @@ async function mountHome(el) {
   ${P.games.length ? `<section class="sec"><div class="hd"><h2>Recent games</h2><a href="#profile" class="btn sm">All games</a></div><div class="glist" id="recent"></div></section>` : ''}`;
   $$('[data-bot]', el).forEach(a => a.addEventListener('click', () => { const p = store.get('playPrefs', {}); p.bot = a.dataset.bot; store.set('playPrefs', p); }));
   $$('[data-mode]', el).forEach(a => a.addEventListener('click', () => { app.puzzleMode = a.dataset.mode; }));
+  carousel($('#cast', el), Math.max(0, cast.findIndex(c => c.id === 'bismarck')), i => {
+    const c = cast[i % cast.length], cap = $('#cap', el);
+    if (cap) cap.innerHTML = `<b>${esc(c.name)}</b><span>${c.rating}${c.plays ? ' · ' + esc(c.plays.split(' · ')[0]) : ''}</span>`;
+  });
   const lr = $('#lastrev', el); if (lr) lr.onclick = () => { app.reviewId = last.id; location.hash = 'review'; };
   const rec = $('#recent', el); if (rec) { const { gameRows } = await import('./profile.js'); gameRows(rec, P.games.slice(0, 5)); }
   try { const { dailyPuzzle, miniBoard } = await import('./puzzles.js'); const d = await dailyPuzzle(); if (d) miniBoard($('#dailymini', el), d.fen); } catch { }
+}
+
+// Endless carousel: drifts slowly, pauses under the mouse, and can be dragged (mouse) or swiped (touch),
+// with a little momentum when let go. The track holds the cast twice, so wrapping at half its width is seamless.
+function carousel(view, startIdx, onCentre) {
+  if (!view) return;
+  const track = view.firstElementChild, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let x = 0, v = 0, drag = null, hover = false, moved = false, idleUntil = 0, last = performance.now(), mid = -1, centres = [];
+  const measure = () => { centres = [...track.children].map(a => a.offsetLeft + a.offsetWidth / 2); };
+  // whoever stands in the middle is brought forward and named in the caption
+  const centre = () => {
+    const c = x + view.clientWidth / 2; let best = 0;
+    for (let i = 1; i < centres.length; i++) if (Math.abs(centres[i] - c) < Math.abs(centres[best] - c)) best = i;
+    if (best === mid) return;
+    track.children[mid]?.classList.remove('mid'); track.children[best]?.classList.add('mid'); mid = best; onCentre?.(best);
+  };
+  const put = () => { const h = track.scrollWidth / 2; if (h) x = ((x % h) + h) % h; track.style.transform = `translate3d(${-x}px,0,0)`; centre(); };
+  measure(); new ResizeObserver(() => { measure(); put(); }).observe(view);
+  const first = track.children[startIdx];
+  if (first) x = first.offsetLeft + first.offsetWidth / 2 - view.clientWidth / 2;
+  put();
+  view.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') hover = true; });
+  view.addEventListener('pointerleave', () => { hover = false; });
+  view.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    drag = { id: e.pointerId, x0: e.clientX, x: e.clientX, t: performance.now(), on: false }; v = 0; moved = false;
+  });
+  view.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    // a few pixels of travel turns a press into a drag (so plain clicks still open the character)
+    if (!drag.on) { if (Math.abs(e.clientX - drag.x0) < 6) return; drag.on = moved = true; view.setPointerCapture(e.pointerId); view.classList.add('grabbing'); }
+    const now = performance.now(), dx = e.clientX - drag.x;
+    x -= dx; v = Math.max(-1.2, Math.min(1.2, -dx / Math.max(8, now - drag.t))); drag.x = e.clientX; drag.t = now; put(); // a hard flick travels a few characters, not the whole cast
+  });
+  const end = e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (performance.now() - drag.t > 80) v = 0; // held still before letting go: no fling
+    drag = null; view.classList.remove('grabbing'); idleUntil = performance.now() + 2500;
+  };
+  view.addEventListener('pointerup', end); view.addEventListener('pointercancel', end);
+  view.addEventListener('click', e => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
+  view.addEventListener('dragstart', e => e.preventDefault());
+  const tick = now => {
+    if (!view.isConnected) return; // left the home page
+    const dt = Math.min(50, now - last); last = now;
+    if (!drag) {
+      if (Math.abs(v) > 0.05) { x += v * dt; v *= Math.pow(0.92, dt / 16); put(); }
+      else if (now < idleUntil) {
+        // after a drag, ease the nearest character into the middle
+        v = 0; const off = centres[mid] - view.clientWidth / 2 - x;
+        if (Math.abs(off) > 0.5) { x += off * Math.min(1, dt / 90); put(); }
+      } else if (!still && !hover) { x += 0.028 * dt; put(); }
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
 }
 
 // ---------- boot ----------
