@@ -97,7 +97,7 @@ async function mountHome(el) {
     <div class="bots">${cast.map(c => charCard(c, { won: !!P.botWins[c.id], tag: 'a', attrs: `href="#play" data-bot="${c.id}"` })).join('')}</div>
   </section>
   ${P.games.length ? `<section class="sec"><div class="hd"><h2>Recent games</h2><a href="#profile" class="btn sm">All games</a></div><div class="glist" id="recent"></div></section>` : ''}`;
-  $$('[data-bot]', el).forEach(a => a.addEventListener('click', () => { const p = store.get('playPrefs', {}); p.bot = a.dataset.bot; store.set('playPrefs', p); }));
+  $$('[data-bot]', el).forEach(a => a.addEventListener('click', () => { const p = store.get('playPrefs', {}); p.bot = a.dataset.bot; store.set('playPrefs', p); app.openPick = true; }));
   $$('[data-mode]', el).forEach(a => a.addEventListener('click', () => { app.puzzleMode = a.dataset.mode; }));
   carousel($('#cast', el), Math.max(0, cast.findIndex(c => c.id === 'bismarck')), i => {
     const c = cast[i % cast.length], cap = $('#cap', el);

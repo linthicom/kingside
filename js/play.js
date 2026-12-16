@@ -21,6 +21,9 @@ export function mountSetup(el) {
   const prefs = Object.assign({ bot: BOTS[0].id, color: 'w', tc: 0, coach: '', takebacks: true }, store.get('playPrefs', {}));
   if (!TCS[prefs.tc]) prefs.tc = 0;
   if (prefs.bot !== 'friend' && !BOTS.some(b => b.id === prefs.bot)) prefs.bot = BOTS[0].id; // a character that was retired
+  // phones: the options live in a sheet that slides up over the list, with a bar at the bottom to open it or play
+  const phone = matchMedia('(max-width:900px)');
+  let sheet = !!app.openPick && phone.matches; app.openPick = false;
   const render = () => {
     const b = prefs.bot === 'friend' ? FRIEND : botById(prefs.bot);
     const won = P.botWins;
@@ -31,7 +34,13 @@ export function mountSetup(el) {
         ${TIERS.map(t => { const list = BOTS.filter(x => x.tier === t.name); return !list.length ? '' : `<div class="tier"><h3>${t.name} <span class="dim">· ${t.range}</span></h3><div class="bots">${list.map(x => card(x, won[x.id], x.id === prefs.bot)).join('')}</div></div>`; }).join('')}
         <div class="tier"><h3>Local</h3><div class="bots">${card(FRIEND, false, prefs.bot === 'friend')}</div></div>
       </div>
-      <aside class="pick card">
+      <div class="mbar" role="region" aria-label="Selected character">
+        <button class="who" id="m-opts" aria-label="Options for ${esc(b.name)}">${avatar(b.av, 44, 'neutral')}<span><b>${esc(b.name)}</b><span class="mut small">${b.rating ? `${b.rating} · ${b.tier}` : 'Pass and play'}</span></span></button>
+        <button class="btn pri" id="m-go">Play</button>
+      </div>
+      <div class="pick-bg" id="pick-bg"${sheet ? '' : ' hidden'}></div>
+      <aside class="pick card${sheet ? ' open' : ''}" aria-label="Game options">
+        <button class="shut" id="pick-shut" aria-label="Close options">✕</button>
         <div class="portrait" style="--c:${b.av.bg}"><div class="char idle">${avatar(b.av, 250, b.id === 'friend' ? 'happy' : 'neutral', true)}</div>
           <div class="nm"><h2>${esc(b.name)}</h2><div class="mut">${b.rating ? `${b.rating} · ${b.tier}` : 'Two players, one screen'}</div></div></div>
         <div class="body">
@@ -48,7 +57,12 @@ export function mountSetup(el) {
         </div>
       </aside>
     </div>`;
-    $$('.bot', el).forEach(x => x.onclick = () => { prefs.bot = x.dataset.id; store.set('playPrefs', prefs); render(); if (innerWidth < 900) $('.pick', el).scrollIntoView({ behavior: 'smooth' }); });
+    // picking a character never moves the page: on a phone the bar at the bottom updates instead
+    $$('.bot', el).forEach(x => x.onclick = () => { prefs.bot = x.dataset.id; store.set('playPrefs', prefs); render(); });
+    const setSheet = open => { sheet = open; $('.pick', el).classList.toggle('open', open); $('#pick-bg', el).hidden = !open; };
+    $('#m-opts', el).onclick = () => setSheet(true);
+    $('#pick-shut', el).onclick = $('#pick-bg', el).onclick = () => setSheet(false);
+    $('#m-go', el).onclick = () => startGame(prefs);
     // colour and clock just move the highlight in place (no re-render, so nothing jumps); coach re-renders for its preview
     const seg = (id, key, num, rerender) => $$(`#${id} button`, el).forEach(x => x.onclick = () => {
       prefs[key] = num ? +x.dataset.v : x.dataset.v; store.set('playPrefs', prefs);
@@ -60,6 +74,8 @@ export function mountSetup(el) {
     $('#go', el).onclick = () => startGame(prefs);
   };
   render();
+  // arriving from a character on the home page: show that character, not the top of the list
+  const sel = $('.bot.on', el); if (sel && phone.matches) sel.scrollIntoView({ block: 'center' });
 }
 function card(b, won, on) {
   return charCard(b, { won, attrs: `data-id="${b.id}"${on ? ' aria-pressed="true"' : ''}`, sub: b.rating ?? 'Pass & play' }).replace('class="bot"', `class="bot${on ? ' on' : ''}"`);
