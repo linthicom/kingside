@@ -1,6 +1,7 @@
 // Profile: identity (name, code, share link), friends, stats, achievements, history, appearance, settings.
 import { $, $$, esc, store, avatar, settings, saveSettings, modal, copyText, fmtDate, toast } from './util.js';
-import { P, save, ACH, level, title, xpFor, streakNow, CODE_RE, ensureProfile } from './progress.js';
+import { P, save, ACH, level, title, xpFor, streakNow, CODE_RE, ensureProfile, picHtml, myPic, CHAR_RE } from './progress.js';
+import { ART } from './util.js';
 import { BOTS } from './bots.js';
 import { app, ACCENTS, applyAccent } from './app.js';
 
@@ -33,11 +34,12 @@ export function myCard() {
     games: g.length, w: g.filter(x => x.out === 'win').length, l: g.filter(x => x.out === 'loss').length, d: g.filter(x => x.out === 'draw').length,
     pz: Math.round(P.puzzle.rating), solved: P.puzzle.solved, rush: P.puzzle.rushBest,
     accent: settings.accent || 'green', theme: settings.theme, lichess: P.profile.lichess || '', ts: Date.now(),
+    pic: P.profile.pic?.t === 'char' ? P.profile.pic.id : '', // photos stay on this device; a portrait travels with the card
   };
 }
 export function encodeCard(c) {
   const ai = Math.max(0, ACCENTS.findIndex(a => a.id === c.accent)), ti = Math.max(0, THEMES.indexOf(c.theme));
-  return b64e(JSON.stringify([1, c.name, c.code, c.lvl, c.xp, c.games, c.w, c.l, c.d, c.pz, c.solved, c.rush, ai, ti, c.lichess || '', Math.floor(c.ts / DAY)]));
+  return b64e(JSON.stringify([1, c.name, c.code, c.lvl, c.xp, c.games, c.w, c.l, c.d, c.pz, c.solved, c.rush, ai, ti, c.lichess || '', Math.floor(c.ts / DAY), c.pic || '']));
 }
 export function decodeCard(s) {
   try {
@@ -50,6 +52,7 @@ export function decodeCard(s) {
       games: n(a[5]), w: n(a[6]), l: n(a[7]), d: n(a[8]), pz: n(a[9], 4000), solved: n(a[10]), rush: n(a[11], 999),
       accent: (ACCENTS[n(a[12], 99)] || ACCENTS[0]).id, theme: THEMES[n(a[13], 99)] || 'walnut',
       lichess: LICHESS_RE.test(a[14]) ? a[14] : '', ts: a[15] ? n(a[15], 1e6) * DAY + DAY / 2 : 0, // midday UTC so the date reads right in any timezone
+      pic: CHAR_RE.test(a[16] || '') ? a[16] : '',
     };
   } catch { return null; }
 }
@@ -95,7 +98,7 @@ export function mountCard(el, arg) {
       <p class="eyebrow">Kingside player card</p>
       <section class="card pf-pc" style="${accentStyle(c.accent)}">
         <div class="pf-pc-top">
-          <div class="pf-lvl"><span class="ring" style="--p:${pct}"><b>${c.lvl}</b></span></div>
+          ${picHtml({ t: 'char', id: c.pic }, 72) ? `<div class="pf-mypic">${picHtml({ t: 'char', id: c.pic }, 72)}</div>` : ''}<div class="pf-lvl"><span class="ring" style="--p:${pct}"><b>${c.lvl}</b></span></div>
           <div class="pf-pc-who">
             <h1 class="pf-pc-name">${esc(displayName(c))}</h1>
             <div class="mut">${esc(title(c.lvl))} · Level ${c.lvl}</div>
@@ -127,6 +130,7 @@ export function mount(el) {
     el.innerHTML = `
     <div class="pf">
       <section class="card pf-hd">
+        <a class="pf-mypic" href="#profile" title="Change your picture" id="pf-mypic">${myPic(72) || avatar({ name: P.profile.name || 'You', bg: '#4c9a52' }, 72)}</a>
         <div class="pf-lvl"><span class="ring" style="--p:${pct}"><b>${l}</b></span></div>
         <div class="pf-who">
           <input type="text" id="pf-name" class="pf-name" maxlength="24" value="${esc(P.profile.name)}" placeholder="Choose a display name" aria-label="Display name" autocomplete="off" spellcheck="false">
@@ -185,7 +189,16 @@ export function mount(el) {
       <section class="sec" id="pf-s-look">
         <div class="hd"><h2>Appearance</h2></div>
         <div class="card">
-          <div class="opt" style="margin-top:0"><span>Board theme</span>
+          <div class="opt" style="margin-top:0" id="pf-pics"><span>Picture</span>
+            <div class="pf-pics">
+              <button class="pf-pic ${!P.profile.pic ? 'on' : ''}" data-pic="" title="Just your initial">${avatar({ name: P.profile.name || 'You', bg: '#4c9a52' }, 44)}</button>
+              ${BOTS.filter(x => ART.has(x.id)).map(x => `<button class="pf-pic ${P.profile.pic?.t === 'char' && P.profile.pic.id === x.id ? 'on' : ''}" data-pic="${x.id}" title="${esc(x.name)}">${avatar(x.av, 44, 'happy')}</button>`).join('')}
+              ${P.profile.pic?.t === 'img' ? `<button class="pf-pic on" data-pic="@photo" title="Your photo">${myPic(44)}</button>` : ''}
+              <label class="btn sm pf-up">Upload a photo<input type="file" id="pf-up" accept="image/png,image/jpeg,image/webp,image/gif" hidden></label>
+            </div>
+            <p class="dim small" style="margin:6px 0 0">A photo stays on this device. A character portrait also shows on the player card you share.</p>
+          </div>
+          <div class="opt"><span>Board theme</span>
             <div class="pf-themes">${THEMES.map(t => `<button class="pf-th ${settings.theme === t ? 'on' : ''}" data-t="${t}" aria-pressed="${settings.theme === t}">${miniBoard(t)}<span>${cap(t)}</span></button>`).join('')}</div>
           </div>
           <div class="opt" style="margin-bottom:0"><span>Accent colour</span>
@@ -253,6 +266,20 @@ export function mount(el) {
     // achievements, characters
     $$('[data-bot]', el).forEach(x => x.onclick = () => { const p = store.get('playPrefs', {}); p.bot = x.dataset.bot; store.set('playPrefs', p); });
 
+    // picture: a portrait, or a photo squared and shrunk to a 128px JPEG through a canvas (nothing else survives that)
+    const setPic = pic => { P.profile.pic = pic; save(); relink(); render(); $('#pf-pics', el)?.scrollIntoView({ block: 'nearest' }); };
+    $$('.pf-pic', el).forEach(x => x.onclick = () => { const v = x.dataset.pic; if (v !== '@photo') setPic(v ? { t: 'char', id: v } : null); });
+    $('#pf-mypic', el).onclick = e => { e.preventDefault(); $('#pf-pics', el)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+    $('#pf-up', el).onchange = async e => {
+      const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;
+      if (!/^image\/(png|jpeg|webp|gif)$/.test(f.type) || f.size > 8e6) { toast('Pick a PNG, JPEG, WebP or GIF under 8 MB'); return; }
+      try {
+        const bmp = await createImageBitmap(f), s = Math.min(bmp.width, bmp.height), cv = document.createElement('canvas');
+        cv.width = cv.height = 128;
+        cv.getContext('2d').drawImage(bmp, (bmp.width - s) / 2, (bmp.height - s) / 2, s, s, 0, 0, 128, 128);
+        setPic({ t: 'img', src: cv.toDataURL('image/jpeg', 0.85) }); toast('Picture updated');
+      } catch { toast('That image couldn’t be read'); }
+    };
     // appearance: update in place so nothing on the page moves
     $$('.pf-th', el).forEach(x => x.onclick = () => {
       settings.theme = x.dataset.t; saveSettings(); relink();

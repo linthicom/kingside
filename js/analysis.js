@@ -10,6 +10,14 @@ const START = new Chess().fen();
 const uciObj = u => ({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
 
 export function mount(el) {
+  // no engine while one of your online games is still going (see online.js)
+  if (store.get('onlineLive', null)) {
+    el.innerHTML = `<div class="card" style="max-width:560px;margin:40px auto;text-align:center"><h2>Finish your game first</h2>
+      <p class="mut">You have a Lichess game in progress. The analysis board unlocks as soon as it ends.</p>
+      <div class="row" style="justify-content:center"><a class="btn pri" href="#online">Back to the game</a></div></div>`;
+    import('./online.js').then(m => m.liveOnlineGame()).then(g => { if (!g && el.isConnected && location.hash.startsWith('#analysis')) app.route(); });
+    return;
+  }
   const saved = store.get('analysis', null);
   const S = { root: START, line: [], idx: 0, tok: 0, on: store.get('anEngine', true), lines: [], raf: 0, alive: true };
   if (app.analysisFen) { S.root = app.analysisFen; app.analysisFen = null; }

@@ -1,0 +1,37 @@
+// What's new: a short, human changelog. The newest entry's id drives the "New" badge on the home page.
+import { esc, store } from './util.js';
+
+export const NEWS = [
+  { id: '2026-12-15c', date: 'December 15, 2026', title: 'Live events, profile pictures and fair play',
+    items: ['Events: follow tournaments being played right now, with standings and every game one tap from a full review.',
+      'Pick a profile picture: any character’s portrait, or a photo of your own (it stays on this device).',
+      'Fair play: the analysis board stays locked while one of your Lichess games is in progress.'] },
+  { id: '2026-12-15b', date: 'December 15, 2026', title: 'Characters that play like their rating',
+    items: ['Every character was re-measured against Stockfish and now makes mistakes at the rate a real player of that rating does. The stronger ones were playing hundreds of points above their label.',
+      'No more junk openings from grandmasters: Fischer opens 1.e4 nearly every game, and Kasparov sticks to the Najdorf and the Grünfeld.',
+      'Yosie now plays like a real 800-rated player: the English as White, the Sicilian as Black.',
+      'The home page has a carousel of every character: drag or swipe through them.',
+      'Right-click while holding a piece to put it back.'] },
+  { id: '2026-12-15a', date: 'December 15, 2026', title: 'A cleaner look, and faster reviews',
+    items: ['Calmer colours, flatter cards and a faint chessboard behind every page.',
+      'Game review shows every move’s verdict within a few seconds, then keeps refining to the depth you picked.',
+      'In puzzles you can pick up a piece while the opponent’s move is still coming in.'] },
+  { id: '2026-12-14', date: 'December 14, 2026', title: 'Better on phones',
+    items: ['The page no longer jumps around when you move, and a flipped board stays flipped.',
+      'Move sounds play instantly, every time.',
+      'Kingside loads in under a second.'] },
+  { id: '2026-12-10', date: 'Earlier in December', title: 'New characters',
+    items: ['Nine new characters with painted portraits, from Queen Victoria to Magnus Carlsen.',
+      'Characters finish off won endgames instead of shuffling.',
+      'Player banners around the board show captured pieces and who’s ahead.'] },
+];
+export const unseenNews = () => store.get('seenNews', '') !== NEWS[0].id;
+
+export function mount(el) {
+  store.set('seenNews', NEWS[0].id);
+  el.innerHTML = `<div class="news">
+    <p class="eyebrow">Changelog</p><h1>What’s new</h1>
+    ${NEWS.map(n => `<article class="card news-item"><div class="dim small">${esc(n.date)}</div><h2>${esc(n.title)}</h2>
+      <ul>${n.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul></article>`).join('')}
+  </div>`;
+}

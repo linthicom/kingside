@@ -1,6 +1,6 @@
 // Shared live player rows. Keep the same DOM nodes on each move, including board flips.
 import { $, avatar, esc, store } from './util.js';
-import { P } from './progress.js';
+import { P, myPic } from './progress.js';
 
 const categories = ['bullet', 'blitz', 'rapid', 'classical', 'puzzle'];
 const profiles = new Map();
@@ -68,9 +68,9 @@ function playerRow(c, p) {
   const link = self && matchMedia('(hover: hover) and (pointer: fine)').matches;
   const tag = link ? 'a' : 'span';
   const attrs = link ? 'href="#profile"' : card ? 'tabindex="0"' : '';
-  const look = bot?.av || p.av || { name: self ? P.profile.name || p.name : p.name, bg: self ? '#ff5b35' : '#4f8ff7' };
+  const look = bot?.av || p.av || { name: self ? P.profile.name || p.name : p.name, bg: self ? '#4c9a52' : '#4f8ff7' };
   row.innerHTML = `<${tag} class="player-id" ${attrs} ${card ? `aria-describedby="card-${c}"` : ''}>
-    <span class="player-face">${avatar(look, 40)}${bot ? `<span class="thinking" data-think="${c}" hidden><i></i><i></i><i></i></span>` : ''}</span>
+    <span class="player-face">${(self && !bot && myPic(40)) || avatar(look, 40)}${bot ? `<span class="thinking" data-think="${c}" hidden><i></i><i></i><i></i></span>` : ''}</span>
     <span class="player-label"></span></${tag}>
     ${card ? `<div role="tooltip" id="card-${c}" class="player-card"></div>` : ''}
     <span class="caps" data-caps="${c}"></span><span class="player-accuracy" hidden></span>

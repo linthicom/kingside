@@ -1,5 +1,5 @@
 // App shell: router, home dashboard, boot.
-import { $, $$, esc, store, avatar, applySettings, fmtDate, loadArt, charCard, settings, ART } from './util.js';
+import { $, $$, esc, store, avatar, applySettings, fmtDate, loadArt, charCard, settings, ART, dayNumber } from './util.js';
 import { P, renderLevel, level, title, xpFor, streakNow, ACH } from './progress.js';
 
 // site accent colour (picked on the profile page); applied as soon as this module runs
@@ -28,6 +28,8 @@ const ROUTES = {
   analysis: async el => (await import('./analysis.js')).mount(el),
   online: async el => (await import('./online.js')).mount(el),
   watch: async el => (await import('./watch.js')).mount(el),
+  events: async (el, arg) => (await import('./events.js')).mount(el, arg),
+  new: async el => (await import('./news.js')).mount(el),
   profile: async el => (await import('./profile.js')).mount(el),
   u: async (el, arg) => (await import('./profile.js')).mountCard(el, arg),
 };
@@ -57,9 +59,12 @@ async function mountHome(el) {
   const next = BOTS.find(x => !P.botWins[x.id] && x.tier !== 'Boss') || BOTS[0];
   const last = P.games[0];
   const moods = ['smug', 'happy', 'neutral', 'smug', 'angry'];
+  const cod = legends[dayNumber() % legends.length]; // character of the day
+  const { NEWS, unseenNews } = await import('./news.js');
   el.innerHTML = `
   <section class="hero">
     <div>
+      <a class="newpill" href="#new">${unseenNews() ? '<b>New</b>' : '<span>Latest</span>'}${esc(NEWS[0].title)} <span aria-hidden="true">→</span></a>
       <h1>Beat history’s biggest egos.</h1>
       <div class="row"><a class="btn pri big" href="#play">Play a character</a><a class="btn big" href="#puzzles">Puzzles</a></div>
       <div class="stats">
@@ -78,10 +83,15 @@ async function mountHome(el) {
   <section class="sec">
     <div class="tiles">
       <a class="tile" href="#play" data-bot="${next.id}"><span class="k">Next on your ladder</span><div class="row" style="flex-wrap:nowrap">${avatar(next.av, 64, 'smug')}<div><b>${esc(next.name)}</b><div class="mut small">${next.rating}</div></div></div></a>
+      <a class="tile cod" href="#play" data-bot="${cod.id}"><span class="k">Character of the day</span><div class="row" style="flex-wrap:nowrap;align-items:flex-start">${avatar(cod.av, 64, 'smug')}<div><b>${esc(cod.name)}</b><div class="mut small">${cod.rating}${cod.plays ? ' · ' + esc(cod.plays.split(' · ')[0]) : ''}</div></div></div><p class="mut small" style="margin:0">${esc(cod.bio)}</p></a>
       <a class="tile" href="#puzzles" data-mode="daily"><span class="k">Daily puzzle</span><b>${P.puzzle.daily === new Date().toDateString() ? 'Solved. Back tomorrow.' : 'Today’s tactic'}</b><div class="mini" id="dailymini"></div></a>
       ${last ? `<button class="tile" id="lastrev" style="text-align:left;font:inherit;cursor:pointer;border:0"><span class="k">Last game</span><b>${esc(last.white)} vs ${esc(last.black)}</b><div class="mut small">${esc(last.result.replace('1/2-1/2', '½–½'))} · ${fmtDate(last.ts)}</div><span class="btn sm pri" style="justify-self:start">Open review</span></button>` :
       `<a class="tile" href="#review"><span class="k">Game review</span><b>Review any game</b></a>`}
     </div>
+  </section>
+  <section class="sec" id="home-ev" hidden>
+    <div class="hd"><h2>Live tournaments</h2><a href="#events" class="btn sm">All events</a></div>
+    <div class="ev-grid" id="home-ev-list"></div>
   </section>
   <section class="sec">
     <div class="hd"><h2>History’s greats</h2><a href="#play" class="btn sm">All ${BOTS.length} characters</a></div>
@@ -96,6 +106,8 @@ async function mountHome(el) {
   });
   const lr = $('#lastrev', el); if (lr) lr.onclick = () => { app.reviewId = last.id; location.hash = 'review'; };
   const rec = $('#recent', el); if (rec) { const { gameRows } = await import('./profile.js'); gameRows(rec, P.games.slice(0, 5)); }
+  // live over-the-board events (quietly left out if Lichess can't be reached)
+  import('./events.js').then(async m => { const { active } = await m.broadcasts(); const box = $('#home-ev-list', el); if (!box || !active.length) return; box.innerHTML = m.eventCards(active.slice(0, 3)); $('#home-ev', el).hidden = false; }).catch(() => { });
   try { const { dailyPuzzle, miniBoard } = await import('./puzzles.js'); const d = await dailyPuzzle(); if (d) miniBoard($('#dailymini', el), d.fen); } catch { }
 }
 

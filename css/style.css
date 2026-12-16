@@ -478,3 +478,54 @@ main{flex:1 0 auto}
 /* faint checkerboard with pawns behind the page, fading out towards the bottom of the screen */
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url(../img/bg-pattern.svg) 0 0/160px 160px;
   -webkit-mask-image:linear-gradient(#000,rgba(0,0,0,.45) 40%,transparent 80%);mask-image:linear-gradient(#000,rgba(0,0,0,.45) 40%,transparent 80%)}
+
+/* ---------- what's new pill, character of the day ---------- */
+.newpill{display:inline-flex;align-items:center;gap:8px;max-width:100%;margin-bottom:16px;padding:5px 12px 5px 5px;border:1px solid var(--line);border-radius:6px;background:var(--s1);color:var(--mut);font-size:13px;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.newpill:hover{color:var(--ink);border-color:color-mix(in srgb,var(--acc) 50%,var(--line))}
+.newpill b,.newpill>span:first-child{flex:none;padding:2px 7px;border-radius:4px;font:700 11px/1.3 Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase}
+.newpill b{background:var(--acc);color:#fff}
+.newpill>span:first-child{background:var(--s3);color:var(--mut)}
+.tile.cod p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+
+/* ---------- events ---------- */
+.ev-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:14px}
+.ev-card{display:flex;flex-direction:column;border-radius:8px;overflow:hidden;background:var(--s1);box-shadow:var(--lift);color:var(--ink);text-decoration:none;transition:background .15s,transform .15s}
+.ev-card:hover{background:var(--s2);transform:translateY(-2px)}
+.ev-img{aspect-ratio:2/1;background:var(--s2)}
+.ev-img img{width:100%;height:100%;object-fit:cover;display:block}
+.ev-body{display:flex;flex-direction:column;gap:3px;padding:10px 12px 12px}
+.ev-body b{font:600 15px/1.25 var(--serif)}
+.ev-live{display:inline-block;padding:1px 6px;border-radius:4px;background:#c0392b;color:#fff;font:700 10px/1.5 Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;vertical-align:2px}
+.ev-feat{padding:0;overflow:hidden}
+.ev-hero{width:100%;max-height:150px;object-fit:cover;display:block}
+.ev-fhd{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:18px 20px 4px;flex-wrap:wrap}
+.ev-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;padding:8px 20px 20px}
+.ev-cols h3{margin:12px 0 8px}
+@media(max-width:760px){.ev-cols{grid-template-columns:1fr}}
+.ev-table{width:100%;border-collapse:collapse;font-size:14px;color:var(--ink);font-variant-numeric:tabular-nums}
+.ev-table th{text-align:left;font:600 11px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);padding:0 6px 6px}
+.ev-table td{padding:6px;border-top:1px solid var(--line)}
+.ev-ttl{display:inline-block;margin-right:5px;padding:0 4px;border-radius:3px;background:color-mix(in srgb,var(--acc2) 22%,transparent);color:var(--acc2);font:700 10px/1.6 Inter,sans-serif}
+.ev-pairs{display:grid;gap:6px}
+.ev-pair{display:grid;grid-template-columns:minmax(0,1fr) 52px minmax(0,1fr);align-items:center;gap:8px;padding:8px 10px;border:0;border-radius:6px;background:var(--s2);color:var(--ink);font:inherit;font-size:13px;cursor:pointer;text-align:left}
+.ev-pair:hover{background:var(--s3)}
+.ev-pair>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ev-pair>span:last-child{text-align:right}
+.ev-pair>b{text-align:center;font-variant-numeric:tabular-nums}
+
+/* ---------- what's new ---------- */
+.news{max-width:720px}
+.news-item{margin-top:14px}
+.news-item h2{margin:4px 0 8px}
+.news-item ul{margin:0;padding-left:20px;color:var(--mut);line-height:1.6}
+.news-item li+li{margin-top:4px}
+
+/* ---------- profile pictures ---------- */
+.pf-mypic{flex:none;display:block;width:72px;height:72px;border-radius:50%;overflow:hidden;background:var(--s3)}
+.pf-mypic .av{width:100%;height:100%;border-radius:50%;display:block}
+.pf-pics{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pf-pic{width:48px;height:48px;padding:2px;border:0;border-radius:50%;background:var(--s2);cursor:pointer}
+.pf-pic .av{width:44px;height:44px;border-radius:50%;display:block}
+.pf-pic.on{box-shadow:0 0 0 2px var(--acc)}
+.av.upic{border-radius:50%;object-fit:cover}
+.pf-up{cursor:pointer}

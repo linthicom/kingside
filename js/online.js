@@ -26,6 +26,17 @@ async function json(token, path, opts) {
   if (!r.ok) throw new Error(j?.error ? (typeof j.error === 'string' ? j.error : JSON.stringify(j.error)) : `Lichess said ${r.status}`);
   return j;
 }
+// Fair play beyond this page: while one of your Lichess games is running, the Analysis board stays locked,
+// even if you leave this page and come back. The flag clears when the game ends, or when Lichess says it's over.
+export async function liveOnlineGame() {
+  const f = store.get('onlineLive', null); if (!f) return null;
+  if (Date.now() - f.t > 6 * 3600e3) { store.del('onlineLive'); return null; }
+  const token = store.get('lichessToken', '');
+  if (token) {
+    try { const j = await json(token, '/api/account/playing?nb=20'); if (!(j?.nowPlaying || []).some(g => g.gameId === f.id)) { store.del('onlineLive'); return null; } } catch { }
+  }
+  return f;
+}
 /** read an ndjson stream line by line until it ends or is aborted */
 async function stream(token, path, onMsg, { method = 'GET', form, signal } = {}) {
   const r = await api(token, path, { method, form, signal });
@@ -195,7 +206,7 @@ export function mount(el) {
     try { S.game?.abort(); } catch { }
     clearInterval(S.timer);
     const ctrl = S.game = new AbortController();
-    S.gameId = id;
+    S.gameId = id; store.set('onlineLive', { id, t: Date.now() });
     const G = { id, color: 'w', white: null, black: null, moves: [], wtime: null, btime: null, at: 0, status: 'started', winner: null, clock: null, rated: false, speed: '', drawOffer: null, ended: false, view: null };
     let chess = new Chess(), board = null, bars;
     el.innerHTML = `
@@ -266,7 +277,7 @@ export function mount(el) {
       if (!ok && S.gameId === id) { chess.undo(); G.moves.pop(); draw(false); }
     }
     function finish() {
-      if (G.ended) return; G.ended = true; clearInterval(S.timer); clocks();
+      if (G.ended) return; G.ended = true; clearInterval(S.timer); clocks(); store.del('onlineLive');
       const reasons = { mate: 'checkmate', resign: 'resignation', stalemate: 'stalemate', timeout: 'timeout', outoftime: 'time', draw: 'agreement', aborted: 'aborted', noStart: 'no start', cheat: 'cheat detection', variantEnd: 'variant end' };
       const reason = reasons[G.status] || G.status;
       const result = G.winner === 'white' ? '1-0' : G.winner === 'black' ? '0-1' : '1/2-1/2';

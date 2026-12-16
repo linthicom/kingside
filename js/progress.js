@@ -1,5 +1,5 @@
 // Gamification: XP, levels, daily streak, achievements, history. Everything lives in this browser.
-import { store, today, dayNumber, toast, esc } from './util.js';
+import { store, today, dayNumber, toast, esc, avatar, ART } from './util.js';
 
 const DEF = { xp: 0, streak: { last: null, count: 0, best: 0 }, ach: {}, botWins: {}, games: [], puzzle: { rating: 1000, rd: 350, vol: 0.06, nb: 0, solved: 0, seen: [], streak: 0, bestStreak: 0, rushBest: 0, daily: null, won: [], hist: [], th: {} }, reviews: 0, mistakes: [] };
 export const P = Object.assign(structuredClone(DEF), store.get('progress', {}));
@@ -69,6 +69,16 @@ export function recordGame(g) {
 }
 export function updateGame(id, patch) { const g = P.games.find(x => x.id === id); if (g) { Object.assign(g, patch); save(); } return g; }
 
+// Profile picture: a character's portrait ({t:'char', id}) or a small photo kept on this device ({t:'img', src}).
+// Photos are re-drawn through a canvas into a 128px JPEG before they're saved, so only plain pixels are ever stored.
+export const PIC_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
+export const CHAR_RE = /^[a-z]{2,20}$/;
+export function picHtml(pic, size = 40) {
+  if (pic?.t === 'img' && PIC_RE.test(pic.src || '')) return `<img class="av upic" src="${pic.src}" width="${size}" height="${size}" alt="">`;
+  if (pic?.t === 'char' && CHAR_RE.test(pic.id || '') && ART.has(pic.id)) return avatar({ id: pic.id, bg: '#2f3134' }, size, 'happy');
+  return '';
+}
+export const myPic = (size = 40) => picHtml(P.profile?.pic, size);
 export function renderLevel() {
   const el = document.getElementById('lvl'); if (!el) return;
   const l = level(), a = xpFor(l), b = xpFor(l + 1), pct = Math.round((P.xp - a) / (b - a) * 100), st = streakNow();
