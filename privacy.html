@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy · Kingside</title>
+<style>
+  body{margin:0;background:#141516;color:#f1f1ef;font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+  main{max-width:720px;margin:0 auto;padding:40px 20px 60px}
+  h1{font:800 34px Georgia,serif;margin:0 0 6px}
+  h2{font:700 20px Georgia,serif;margin:32px 0 8px}
+  p,li{color:#d6d7d9}
+  .mut{color:#a4a7ab}
+  a{color:#7fbf4d}
+  ul{padding-left:20px}
+</style>
+</head>
+<body>
+<main>
+  <p><a href="./">← Back to Kingside</a></p>
+  <h1>Privacy</h1>
+  <p class="mut">Last updated 16 December 2026</p>
+
+  <p>Kingside is a small chess site run for friends at wunderwerke.us/kingside. You can use almost all of it without an account. This page says what is stored when you do make one, and why.</p>
+
+  <h2>Without an account</h2>
+  <p>Your games, level, puzzles and settings are saved in your own browser (local storage). They aren’t sent anywhere. The chess engine runs on your device.</p>
+
+  <h2>With an account</h2>
+  <ul>
+    <li><b>Username</b> you choose, shown publicly on your profile.</li>
+    <li><b>Password</b>, if you set one: stored only as a salted PBKDF2 hash, never in readable form.</li>
+    <li><b>Sign in with Google or Lichess</b>: we keep only the account’s ID number from Google or Lichess, so we can recognise you next time. We don’t ask for or store your email address, name, contacts or anything else, and we don’t keep a Google or Lichess token.</li>
+    <li><b>Profile details</b> you choose to add: picture, bio, country, favourite character and Lichess or Chess.com usernames. These are public.</li>
+    <li><b>Your progress</b> (games, level, puzzles, settings), so it follows you across devices. Your level, game counts, puzzle rating, characters beaten and last 10 game results appear on your public profile.</li>
+    <li>A <b>sign-in cookie</b> that keeps you logged in. It can’t be read by the page’s scripts and isn’t used for tracking.</li>
+  </ul>
+
+  <h2>Friend games</h2>
+  <p>A game you play by link stores the moves, clocks, names and chat for that game. Anyone with the link can watch it. Games are deleted 30 days after they were last played.</p>
+
+  <h2>What we don’t do</h2>
+  <p>No ads, no selling or sharing of data, no tracking across other sites. Data is only used to run Kingside.</p>
+
+  <h2>Where it’s kept</h2>
+  <p>On Cloudflare (Workers, D1 and Durable Objects), which hosts the site. To stop abuse, sign-in attempts are counted per IP address for a short time.</p>
+
+  <h2>Deleting your data</h2>
+  <p>Go to Profile → Sign-in and security → Delete account. This removes your account, profile, picture, linked sign-ins and cloud save straight away. You can also unlink Google or Lichess there.</p>
+
+  <h2>Contact</h2>
+  <p>Questions or requests: use the <a href="https://wunderwerke.us/contact/">contact page</a>.</p>
+</main>
+</body>
+</html>

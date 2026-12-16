@@ -10,7 +10,7 @@ const OUT = path.resolve(process.argv[2] || '');
 if (!process.argv[2]) { console.error('usage: node tools/export-web.js <outDir>'); process.exit(1); }
 if (OUT === ROOT || OUT.startsWith(ROOT + path.sep)) { console.error('outDir must be outside the project'); process.exit(1); }
 
-const INCLUDE = ['index.html', 'css', 'js', 'engine', 'data', 'img', 'sounds'];
+const INCLUDE = ['index.html', 'privacy.html', 'css', 'js', 'engine', 'data', 'img', 'sounds'];
 const SKIP = /(^|[\\/])(README\.md|\.DS_Store|Thumbs\.db)$/;
 
 fs.rmSync(OUT, { recursive: true, force: true });
