@@ -1,12 +1,12 @@
 // Review brain: opening book, win%, move classification, accuracy, explanations.
 import { Chess } from './chess.js';
-import { VAL, PIECE_NAME } from './util.js';
+import { VAL, PIECE_NAME, fetchRetry } from './util.js';
 
 // ---------- opening book ----------
 let BOOK = null, bookP = null;
 export const epd = fen => fen.split(' ').slice(0, 4).join(' ');
 export function loadBook() {
-  if (!bookP) bookP = fetch(new URL('../data/openings.json', import.meta.url)).then(r => r.json()).then(j => (BOOK = j)).catch(() => (BOOK = { names: [], pos: {} }));
+  if (!bookP) bookP = fetchRetry(new URL('../data/openings.json', import.meta.url)).then(r => r.json()).then(j => (BOOK = j)).catch(() => (BOOK = { names: [], pos: {} }));
   return bookP;
 }
 export const inBook = fen => !!BOOK && epd(fen) in BOOK.pos;
@@ -32,7 +32,8 @@ export function winPct(cpW) {
 export function evalLabel(line) {
   if (!line) return '0.0';
   if (line.mate != null) return line.mate === 0 ? '#' : (line.mate > 0 ? 'M' : '-M') + Math.abs(line.mate);
-  const v = (line.cp ?? 0) / 100; return (v > 0 ? '+' : '') + v.toFixed(Math.abs(v) >= 10 ? 0 : 1);
+  const v = (line.cp ?? 0) / 100; if (Math.abs(v) < 0.05) return '0.0';
+  return (v > 0 ? '+' : '') + v.toFixed(Math.abs(v) >= 10 ? 0 : 1);
 }
 export function moveAccuracy(before, after) { // win% for the mover
   if (after >= before) return 100;

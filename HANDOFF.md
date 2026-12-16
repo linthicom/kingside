@@ -2,7 +2,7 @@
 
 A free chess site in the spirit of chess.com, but open like Lichess: you play animated cartoon characters (including historical leaders), and Stockfish runs **locally in the browser**, never in the cloud. Plain HTML, CSS and ES modules. No build step and no framework.
 
-**Status: not runnable yet.** About 5,000 lines are written but **nothing has been run in a browser yet.** Five screens are missing (see "What's left"). The router lazy-loads them, so those nav links will show an error until they exist.
+**Status: runs, all screens built.** Start it with `start.bat` or `node serve.js`. See "Still to do" below.
 
 ---
 
@@ -42,8 +42,8 @@ A free chess site in the spirit of chess.com, but open like Lichess: you play an
 | `js/chess.js` | chess.js 1.4.0 (ESM). |
 | `engine/stockfish-18-lite-single.{js,wasm}` | Stockfish 18 lite, single-threaded. Needs no COOP/COEP headers. GPLv3; licence text included. |
 | `data/openings.json` | `{names:["ECO\|Name"...], pos:{epd: nameIndex or -1}}`, built from lichess-org/chess-openings (CC0). 3,865 names, 7,982 positions. Used for "Book" detection and opening names. |
-| `data/puzzles.json` | **327** generated puzzles, rated 501–1277, 46 mates. Format: `{id, fen, last, moves[], rating, themes[], mateIn}`. `last` is the opponent's move to auto-play first; `moves` are UCI, starting with the solver's move and alternating. Too few hard puzzles: generate more. |
-| `tools/puzzle-gen/` | `gen.js` + `uci.js` (Node + native Stockfish at `/usr/games/stockfish`, `apt install stockfish`) play noisy engine games and keep positions where one side just blundered and the other has a unique winning line. `book.js` builds `openings.json`. They expect `chess.cjs` (chess.js CJS build) and the `a–e.tsv` opening files next to them. Usage: `node gen.js out.json <games> <seed>`. |
+| `data/puzzles.json` | **14,977** real Lichess puzzles (CC0), rated 400–2975, sampled evenly per 100-point band for every collection: mate in 1–5, 8 named mate patterns, 20 tactic themes. Format: `{id, fen, last, moves[], rating, themes[], mateIn}`. `last` is the opponent's move to auto-play first; `moves` are UCI, starting with the solver's move and alternating. Rebuild with `tools/puzzle-gen/from-db.mjs`. |
+| `tools/puzzle-gen/` | `from-db.mjs` builds `data/puzzles.json` from the Lichess puzzle database: download `lichess_db_puzzle.csv.zst` (311 MB) from database.lichess.org, then `node tools/puzzle-gen/from-db.mjs <file> [seed]`. It filters for well-tested puzzles (rating deviation ≤90, popularity ≥80, ≥300 plays) and reads the pzstd frames itself, since Node's stream decoder rejects them. The older `gen.js` + `uci.js` (native Stockfish) generator and `book.js` (builds `openings.json`) are still there. |
 | `js/util.js` | Helpers: `$`, `esc`, `store` (localStorage, never throws), `settings`, `sound` (synthesized WebAudio), toast and modal, `copyText`. **`avatar(look, size, mood, full)`**: procedural cartoon SVG characters. Moods: neutral, happy, smug, worried, angry, shock, sad. Costumes: pickelhaube, walrus moustache, bicorne, laurel, nemes and uraeus, fur hat, stovepipe, homburg, cigar, epaulettes, toga, armour and more. SVG groups `.hd` (head), `.mo` (mouth), `.ey` (eyes) and `.bd` (body) are what the CSS animates. Also `CLS` (move-class labels, colours, icons) and `clsIcon()`. |
 | `js/engine.js` | `Engine` wraps the Stockfish worker. `analyse(fen, {depth\|movetime\|nodes, multipv, onInfo, skill, elo})` returns `{lines:[{move,pv,cp,mate,depth}], best, aborted}`. **Scores are from White's point of view.** Runs one job at a time; `stop()` aborts and drops the queue. Two shared instances: `engine('play')` for bots and `engine('think')` for coach, analysis and review. |
 | `js/board.js` | `Board` class: drag or click to move, legal dots, animated piece diffing, right-click arrows and circles, promotion picker, a classification badge on a square, highlights. API: `board.set({fen, last, check, movable:'w'\|'b'\|'both'\|null, dests:Map, arrows:[{from,to,c}], badge:{sq,cls}, marks:[], animate})`, `flip()`, `setOrientation()`. Also exports `destsOf(chess)`, `kingSq(chess)` and `evalBar(el).set(winW, label, flipped)`. |
@@ -53,57 +53,32 @@ A free chess site in the spirit of chess.com, but open like Lichess: you play an
 | `js/play.js` | `mountSetup` (character picker, colour, clock, coach, takebacks) and `mountGame` (live game). Live game covers: clocks, a big animated character portrait with speech bubble, **moods driven by the bot's own eval** (via `setMood`, `react('hop'\|'shake')`, `say()` with talking-mouth animation), coach comments with classification, hints, show best move, take back and retry, draw offers, resign, captured material, opening name, end-of-game modal, XP and achievements. The game persists in `store('game')`. |
 | `js/app.js` | Hash router (`#home`, `#play`, `#game`, `#puzzles`, `#review`, `#analysis`, `#online`, `#profile`) that lazy-loads view modules. Also the home dashboard (hero lineup of leaders on a perspective board) and the boot code, with the `window.claude.hot` snapshot hook. `app.reviewId` passes a game id to the review screen. |
 
-## What's left, in priority order
+## Done in the 2026-12-15 session (branch `feat/remaining-screens`)
 
-1. **`js/puzzles.js`**. `app.js` imports these exports: `mount(el)`, `dailyPuzzle()` (returns a puzzle) and `miniBoard(el, fen)`. Modes:
-   - Rated: Elo against puzzle rating, K≈24.
-   - Puzzle Rush: 3 minutes, 3 strikes, rising difficulty.
-   - Daily: picked by `dayNumber()`; set `P.puzzle.daily = new Date().toDateString()`.
-   - My mistakes: from `P.mistakes`.
+- **Running locally:** `serve.js` (zero-dependency, also serves directory listings that the portrait loader reads), `start.bat`, `.gitattributes`, `README.md`.
+- **All screens built and loading with no console errors:** `puzzles.js`, `review.js`, `profile.js`, `analysis.js`, `online.js`.
+- **Visual redesign:** a darker neutral palette (`--bg #13110f`) with the same orange and gold accents, a Fraunces serif for headings, borderless cards, flat buttons, and portrait cards for characters (`charCard()` in util.js). The previous rule "background #1c1713" was replaced at the user's request ("the UI is ugly").
+- **Painted portraits:** `avatar()` uses `img/chars/<id>/<mood>.png` when it exists and the SVG face otherwise. 13 moods, each with a fallback chain. The user is generating the images in ChatGPT with `art/LEADER-ART-PROMPTS.md` and `art/EXPRESSIONS.md`. **Don't generate character images.**
+- **Expression events in play.js:** held moods follow the bot's eval. Flash reactions (`setMood(m, true)`): `shock` when it loses a queen or rook, `annoyed` for a minor piece, `triumph` when it captures, gives check or sees you blunder, `thinking` while it calculates more than 1.5 s. End of game: `victory`, `defeat` or `draw`.
+- **Fixed:** the `.thinking` dots ignored `[hidden]`; the "-0.0" eval label.
 
-   Accept any mating move as correct. A hint or a wrong first try counts as a fail. Hook the `pz10`, `pz100`, `pzstreak` and `rush15` achievements.
-2. **`js/review.js`**: `mount(el)`. If `app.reviewId` is set, load that game from `P.games` (it has a `pgn`); otherwise offer paste PGN, pick from history, or import by chess.com/Lichess username (CORS works when self-hosted).
-   - Analyse every position with `engine('think')` at depth ~16 (Fast 12, Deep 20), multipv 2, with progress.
-   - Terminal positions get no lines: set `win` = 0 or 100 for mate, 50 for a draw.
-   - Then `classifyGame` and display:
-     - accuracy boxes and estimated performance
-     - a count table by class
-     - a clickable eval graph (SVG)
-     - phase accuracy
-     - move list with icons
-     - board badge plus green best-move arrow
-     - coach panel using `explain()`
-     - "next mistake" and "retry this move"
-   - Afterwards:
-     - `P.reviews++`; at 5 reviews, unlock `reviewer`
-     - unlock `brilliant`, `acc90`, `clean` and `comeback` (win% under 15 at some point, then won)
-     - push the user's mistakes and blunders to `P.mistakes`
-     - `addXP(20)`
-3. **`js/profile.js`**: `mount(el)` and **`gameRows(container, games)`** (imported by `app.js`; renders `.gitem` rows that open review). Shows level, XP bar, stats, achievements grid, characters beaten, game history, and settings: board theme, sound, coordinates, legal dots, auto-queen, animation speed, plus reset and export (Copy JSON).
-4. **`js/analysis.js`**: free analysis board with an infinite eval (`onInfo`), top 3 lines, eval bar, best-move arrow, FEN/PGN load, Copy FEN/PGN, book moves and opening name. Accept `app.analysisFen`.
-5. **`js/online.js`**: play real people through the Lichess Board API.
-   - The user pastes a personal token, created at `https://lichess.org/account/oauth/token/create?scopes[]=board:play`.
-   - Streams:
-     - `GET /api/stream/event` (ndjson) for `gameStart`
-     - `GET /api/board/game/stream/{id}` for `gameFull` and `gameState`
-   - Actions:
-     - Seek with `POST /api/board/seek` (form: `time`, `increment`, `rated`; keep the connection open). **Rapid and classical only** for seeks. Blitz only through a direct challenge: `POST /api/challenge/{username}`.
-     - Move: `POST /api/board/game/{id}/move/{uci}`
-     - Resign and draw: `/resign`, `/draw/yes`
-   - **Fair play: no engine, hints or eval during live online games.** Review afterwards is fine.
-   - Unlock `online` at the end of a game.
-6. Add `serve.js`, `start.bat`, a README section on running locally, and `.gitattributes` marking `*.wasm` as binary.
-7. **Test in a real browser** (Playwright is preinstalled in cloud sessions):
-   - engine boots
-   - drag and drop works
-   - a bot game plays to the end
-   - review classifies sensibly
-   - leader moods and animations show
-   - no console errors
+## Verified in a browser
 
-   Things likely to need fixing: chess.js API details (`attackers()` exists in 1.4.0; `setHeader` and `pgn()`), the `#ps-top .who .av` selector in `setMood` (swaps the small avatar), and an unused leftover variable `oldUnmount` in `play.js`.
-8. Generate more puzzles, especially 1300–2500. Raise `game` counts and depth in `tools/puzzle-gen/gen.js`; the difficulty-to-rating formula currently skews low.
-9. Optional: publish as a claude.ai artifact (`publish_files`), with an in-page note that online play and imports need self-hosting.
+- The engine boots, drag and drop works, and a bot replies with the opening name shown.
+- Puzzles load and play.
+- Review: a pasted PGN is classified sensibly (book, mistake, blunder, great), with arrow, badge and graph.
+- Analysis: live top-3 lines to depth 20+.
+- The Profile and Online token screens render.
+- The portrait fallback chain was tested with placeholder PNGs, which were then deleted.
+
+## Still to do
+
+1. **Online with a real token:** never tested end to end (seek, challenge, the move stream, and recording the result to history).
+2. ~~Sounds~~ **done:** `sound` in util.js plays the Lichess "sfx" set by Enigmahack (AGPLv3+) from `sounds/`; see `sounds/README.md`. Credit is in the footer. `sound.end(out)` takes 'win' / 'loss' / 'draw'.
+3. **Untested:** Puzzle Rush and the mistakes mode end to end, Review's retry-this-move, chess.com and Lichess import (needs a real username), and a full bot game to checkmate with the end modal.
+4. **Puzzles:** done. Puzzles has Rated (5 difficulty levels), Checkmates and Themes collections, Rush, Daily and Mistakes, plus a rating graph and per-theme success rates (`P.puzzle.won`, `hist`, `th`).
+5. **Mobile:** the layout under 600 px hasn't been checked.
+6. **Optional:** publish as a claude.ai artifact (online play and imports won't work there; the code already shows a note).
 
 ## Design rules already chosen (keep them)
 

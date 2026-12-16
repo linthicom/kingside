@@ -1,0 +1,16 @@
+/* watch: owned by its feature; loaded after style.css so it can override it */
+
+/* engine on/off header: Engine switch, then the Arrows switch, then the depth readout */
+.wt-eng{justify-content:flex-start;gap:18px}
+.wt-eng .toggle{min-height:0;gap:10px;justify-content:flex-start}
+.wt-eng .toggle.sub input{width:36px;height:22px}
+.wt-eng .toggle.sub input::after{width:16px;height:16px}
+.wt-eng .toggle.sub input:checked::after{left:17px}
+.wt-eng .toggle input:disabled{cursor:default;opacity:.35}
+.wt-eng .toggle input:disabled+span{opacity:.4}
+.wt-eng #depth{margin-left:auto}
+.wt .lines .wt-off{padding:12px 16px;margin:0}
+
+/* engine off: the bar keeps its place (no layout shift) but goes quiet */
+.evalbar.off{opacity:.3}
+.evalbar.off .w{transition:none}

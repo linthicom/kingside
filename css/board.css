@@ -1,0 +1,102 @@
+/* board: owned by its feature; loaded after style.css so it can override it */
+
+/* arrows and right-click square highlights (see Board._shapes) are drawn in svg.shapes.lo, which
+   sits under the pieces (z-index 2) but above the move/selection highlights. The dragged piece is 9,
+   the move badge 8. Shapes appear and disappear instantly: no transitions or animations. */
+.board svg.shapes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
+.board svg.shapes.lo{z-index:1}
+.board svg.shapes,.board svg.shapes *{transition:none!important;animation:none!important}
+
+/* player banners above and below the board: picture, name, captured pieces and clock on one card.
+   Fixed height so nothing moves as pieces get captured; the side to move gets an accent edge. */
+.pstrip{box-sizing:border-box;height:60px;padding:0 8px 0 10px;border-radius:6px;background:var(--s2);box-shadow:inset 0 0 0 1px var(--line);transition:box-shadow .15s}
+.pstrip:has(.clock.on){box-shadow:inset 3px 0 0 var(--acc),inset 0 0 0 1px var(--line)}
+.pstrip .who{min-width:0;height:100%}
+.pstrip .who>div{min-width:0;display:flex;flex-direction:column;justify-content:center;gap:3px}
+.pstrip .who b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pstrip .av{flex:none}
+/* Live games have a single flexible row. Review keeps its own two-line accuracy label. */
+@media(min-width:901px){
+  /* Leave room for the header, both 60px bars and the gaps around the board. */
+  .bcol:has(.player-row) :is(.brow,.pstrip){width:min(100%,calc(100dvh - 236px))}
+}
+.pstrip:has(.player-row){container-type:inline-size;position:relative;z-index:10}
+.player-row,.player-id,.player-label,.player-row .caps,.captured,.pc-heading{display:flex;align-items:center}
+.player-row{width:100%;height:100%;gap:clamp(5px,2cqi,14px);white-space:nowrap}
+.player-id{height:100%;gap:clamp(5px,1.7cqi,10px);color:var(--ink);text-decoration:none;border-radius:6px}
+.player-id[aria-describedby]{cursor:help}
+a.player-id[aria-describedby]{cursor:pointer}
+a.player-id:hover .player-label b{color:var(--acc2)}
+.player-face{position:relative;flex:none}
+.player-face .thinking{position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);padding:4px 6px;gap:3px;background:var(--bg);border-radius:6px}
+.player-face .thinking i{width:5px;height:5px;background:var(--ink)}
+.player-label,.pc-heading{gap:6px}
+.player-id,.player-label{min-width:min-content}
+.player-label .player-name{display:grid;grid-template-columns:minmax(3ch,auto);min-width:min-content}
+.player-label b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.player-label .mut,.player-label .ttl,.player-flag{flex:none;font-size:14px}
+.player-flag{width:20px;max-height:16px;object-fit:contain;border-radius:2px}
+.player-row .clock{flex:none;margin-left:auto;padding:8px 10px;font-size:21px;background:var(--bg)}
+.player-row .clock.on{background:var(--ink);color:var(--bg)}
+.player-row .clock.low{background:var(--bad);color:white}
+.player-accuracy{flex:none;font-size:13px;color:var(--mut);margin-left:auto}
+.player-row .caps{flex:0 1 auto;flex-wrap:nowrap;gap:5px;max-width:43cqi;padding:3px 6px;border-radius:6px;background:#e8dfcf;color:#3a2f24}
+.player-row .caps:has(.captured+.adv){min-width:4.5em}
+.player-row .caps:empty{display:none}
+.player-row .caps[data-caps=b]{background:#75695c;color:#fff}
+.player-row .adv{flex:none;font-variant-numeric:tabular-nums}
+.captured{--piece:18px;--step:11px;container:pieces / inline-size;min-width:var(--piece);width:calc(var(--piece) + (var(--count) - 1) * var(--step))}
+.captured:not(:has(:nth-child(6))){--step:15px}
+.captured>span{display:flex;flex:0 1 var(--step)}
+.captured>span:last-child{flex:none;width:var(--piece)}
+.pstrip .captured .pi{flex:none;width:var(--piece);height:var(--piece);margin:0}
+/* In crowded endgames keep one readable icon per type and the full count on hover. */
+@container pieces (max-width:84px){
+  .captured:has(:nth-child(8)) .repeat{display:none}
+  .captured:has(:nth-child(8))>span:not(:has(~ span:not(.repeat))){flex:none;width:var(--piece)}
+}
+
+/* Anchor to the bar so a long name or a narrow viewport cannot push the card off screen. */
+.player-card{display:none;position:absolute;left:0;top:100%;width:min(312px,100%);padding:16px;border:1px solid var(--line);border-radius:6px;background:var(--s1);box-shadow:0 12px 36px #0009;white-space:normal;font-size:14px;overflow-wrap:anywhere}
+#ps-bot .player-card{bottom:100%;top:auto}
+.player-row:not(.dismissed) .player-id:focus-visible+.player-card{display:block}
+/* phones keep :hover stuck on after a tap, which left the card covering the board */
+@media (hover:hover){
+  .player-row:not(.dismissed) .player-id:hover+.player-card,
+  .player-row:not(.dismissed) .player-card:hover{display:block}
+}
+.pc-heading{font-size:16px}
+.pc-heading .ttl{flex:none}
+.pc-source{font-size:13px;color:var(--acc2);font-weight:600}
+.player-card p{margin:10px 0}
+.pc-record,.player-card dl{border-top:1px solid var(--line);margin:10px 0 0;padding-top:10px;color:var(--mut);display:grid;grid-template-columns:1fr auto;gap:5px}
+.pc-record b,.player-card dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;font-weight:700;color:var(--ink)}
+.player-card dt:nth-of-type(6),.player-card dd:nth-of-type(6){margin-top:6px}
+@container (min-width:630px){
+  .player-accuracy:after{content:" accuracy"}
+}
+@container (max-width:550px){
+  .player-row{gap:6px;font-size:14px}
+  .player-row .clock{font-size:17px;padding:8px;min-width:72px}
+  .player-face .av{width:34px;height:34px}
+  .player-label{gap:4px}
+  .player-label .mut,.player-label .ttl{font-size:12px}
+  .player-flag{width:16px}
+  .player-row .caps{max-width:35cqi;font-size:12px;padding:3px 4px;gap:3px}
+  .captured{--piece:16px;--step:9px}
+}
+@container (max-width:425px){
+  .player-row{gap:5px;font-size:13px}
+  .player-face .av{width:30px;height:30px}
+  .player-row .clock{min-width:60px;padding:8px 5px;font-size:15px}
+  .player-row .caps{max-width:31cqi}
+  .player-label .player-flag{position:absolute;left:27px;margin-top:26px}
+  .player-accuracy{display:none}
+  .player-card:not([data-accuracy=""])::after{content:attr(data-accuracy);color:var(--mut)}
+}
+@container (max-width:300px){
+  .player-label .mut,.player-label .ttl{font-size:11px}
+  .player-label .player-name{grid-template-columns:minmax(2.5ch,auto)}
+  .player-row:has(.captured>:nth-child(5)) .player-label .ttl{display:none}
+  .player-row .caps:has(.captured+.adv){min-width:50px}
+}
