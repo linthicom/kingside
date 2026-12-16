@@ -51,15 +51,14 @@ export function setCleanup(fn) { cleanup = fn; }
 // ---------- home ----------
 async function mountHome(el) {
   const { BOTS } = await import('./bots.js');
-  const legends = BOTS.filter(b => b.tier === 'Legends');
-  // the hero carousel: every character with a painted portrait, history's greats first
-  const cast = [...legends, ...BOTS.filter(b => b.tier !== 'Legends')].filter(b => ART.has(b.id));
+  // the hero carousel: every character with a painted portrait, weakest to strongest
+  const cast = BOTS.filter(b => ART.has(b.id) && b.id !== 'engine');
   const lvl = level(), a = xpFor(lvl), b = xpFor(lvl + 1);
   const wins = P.games.filter(g => g.out === 'win').length;
-  const next = BOTS.find(x => !P.botWins[x.id] && x.tier !== 'Boss') || BOTS[0];
+  const next = BOTS.find(x => !P.botWins[x.id] && x.id !== 'engine') || BOTS[0];
   const last = P.games[0];
   const moods = ['smug', 'happy', 'neutral', 'smug', 'angry'];
-  const cod = legends[dayNumber() % legends.length]; // character of the day
+  const cod = cast[dayNumber() % cast.length]; // character of the day
   const { NEWS, unseenNews } = await import('./news.js');
   el.innerHTML = `
   <section class="hero">
@@ -94,8 +93,8 @@ async function mountHome(el) {
     <div class="ev-grid" id="home-ev-list"></div>
   </section>
   <section class="sec">
-    <div class="hd"><h2>History’s greats</h2><a href="#play" class="btn sm">All ${BOTS.length} characters</a></div>
-    <div class="bots">${legends.map(c => charCard(c, { won: !!P.botWins[c.id], tag: 'a', attrs: `href="#play" data-bot="${c.id}"` })).join('')}</div>
+    <div class="hd"><h2>Characters</h2><a href="#play" class="btn sm">All ${BOTS.length} characters</a></div>
+    <div class="bots">${cast.map(c => charCard(c, { won: !!P.botWins[c.id], tag: 'a', attrs: `href="#play" data-bot="${c.id}"` })).join('')}</div>
   </section>
   ${P.games.length ? `<section class="sec"><div class="hd"><h2>Recent games</h2><a href="#profile" class="btn sm">All games</a></div><div class="glist" id="recent"></div></section>` : ''}`;
   $$('[data-bot]', el).forEach(a => a.addEventListener('click', () => { const p = store.get('playPrefs', {}); p.bot = a.dataset.bot; store.set('playPrefs', p); }));

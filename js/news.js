@@ -2,6 +2,11 @@
 import { esc, store } from './util.js';
 
 export const NEWS = [
+  { id: '2026-12-16a', date: 'December 16, 2026', title: 'Fourteen new characters',
+    items: ['New faces: Henry VIII, King Tut, Leonardo da Vinci, Erik the Red, Sherlock Holmes, Isaac Newton, Nikola Tesla, Paul Morphy, Mikhail Tal and Hikaru Nakamura.',
+      'For the holidays: Santa Claus (he plays the Carol-Kann) and his reindeer Blitzen. Kittyheimer’s little sister Melon has arrived too.',
+      'NOVA-7 is now the Mechanical Turk, the 1770 chess automaton that beat Napoleon.',
+      'Characters are now grouped by strength, from Beginner to Grandmaster, and sorted by rating. Characters without a portrait have retired.'] },
   { id: '2026-12-15d', date: 'December 15, 2026', title: 'Meet Kittyheimer',
     items: ['A new 1900 character: a Scottish Fold with a taste for offbeat but sound openings.',
       'He answers 1.d4, 1.c4 and 1.Nf3 with the Dutch, meets 1.e4 with Alekhine’s Defence, and opens with Bird’s 1.f4 as White.'] },

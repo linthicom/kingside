@@ -18,8 +18,9 @@ const FRIEND = { id: 'friend', name: 'A friend', rating: null, bio: 'Pass and pl
 
 // ---------------- setup screen ----------------
 export function mountSetup(el) {
-  const prefs = Object.assign({ bot: 'pip', color: 'w', tc: 0, coach: '', takebacks: true }, store.get('playPrefs', {}));
+  const prefs = Object.assign({ bot: BOTS[0].id, color: 'w', tc: 0, coach: '', takebacks: true }, store.get('playPrefs', {}));
   if (!TCS[prefs.tc]) prefs.tc = 0;
+  if (prefs.bot !== 'friend' && !BOTS.some(b => b.id === prefs.bot)) prefs.bot = BOTS[0].id; // a character that was retired
   const render = () => {
     const b = prefs.bot === 'friend' ? FRIEND : botById(prefs.bot);
     const won = P.botWins;
@@ -27,12 +28,12 @@ export function mountSetup(el) {
     el.innerHTML = `
     <div class="setup">
       <div>
-        ${TIERS.map(t => { const list = BOTS.filter(x => x.tier === t); return `<div class="tier"><h3>${t === 'Legends' ? 'History’s greats' : t}</h3><div class="bots">${list.map(x => card(x, won[x.id], x.id === prefs.bot)).join('')}</div></div>`; }).join('')}
+        ${TIERS.map(t => { const list = BOTS.filter(x => x.tier === t.name); return !list.length ? '' : `<div class="tier"><h3>${t.name} <span class="dim">· ${t.range}</span></h3><div class="bots">${list.map(x => card(x, won[x.id], x.id === prefs.bot)).join('')}</div></div>`; }).join('')}
         <div class="tier"><h3>Local</h3><div class="bots">${card(FRIEND, false, prefs.bot === 'friend')}</div></div>
       </div>
       <aside class="pick card">
         <div class="portrait" style="--c:${b.av.bg}"><div class="char idle">${avatar(b.av, 250, b.id === 'friend' ? 'happy' : 'neutral', true)}</div>
-          <div class="nm"><h2>${esc(b.name)}</h2><div class="mut">${b.rating ? `${b.rating} · ${b.tier === 'Legends' ? 'History’s greats' : b.tier}` : 'Two players, one screen'}</div></div></div>
+          <div class="nm"><h2>${esc(b.name)}</h2><div class="mut">${b.rating ? `${b.rating} · ${b.tier}` : 'Two players, one screen'}</div></div></div>
         <div class="body">
         <p class="quote">“${esc(b.say ? b.say.greet[0] : 'Grab a friend and take turns.')}”</p>
         <p class="small mut">${esc(b.bio)}</p>
