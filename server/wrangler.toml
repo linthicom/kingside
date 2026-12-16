@@ -26,4 +26,4 @@ enabled = true
 # "Continue with Google" turns on once both are set:
 #   GOOGLE_CLIENT_ID below (public), and the secret with:  npx wrangler@4 secret put GOOGLE_CLIENT_SECRET
 [vars]
-GOOGLE_CLIENT_ID = ""
+GOOGLE_CLIENT_ID = "22328144470-r0d4fbftpslf8i17sh4bp5h28arvrike.apps.googleusercontent.com"
