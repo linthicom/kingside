@@ -1,7 +1,7 @@
 /* profile: owned by its feature; loaded after style.css so it can override it */
 
 /* accent colour: app.js sets --acc and --acc-rgb on :root; these make the remaining hard-coded orange follow it */
-:root{--acc-rgb:95 159 79}
+:root{--acc-rgb:76 154 82}
 .btn.pri{box-shadow:none}
 .btn.pri:hover{background:color-mix(in srgb,var(--acc) 88%,#fff)}
 .bot.on{box-shadow:0 0 0 2px var(--acc)}
